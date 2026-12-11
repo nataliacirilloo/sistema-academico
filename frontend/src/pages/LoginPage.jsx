@@ -19,6 +19,7 @@ const LoginPage = () => {
     if (token) return <Navigate to="/dashboard" replace />;
 
     const sesionExpirada = searchParams.get('sesion') === 'expirada';
+    const desdeInvitado = searchParams.get('origen') === 'invitado';
     const actualizar = (campo) => (e) => setFormData({ ...formData, [campo]: e.target.value });
 
     const handleSubmit = async (e) => {
@@ -38,11 +39,14 @@ const LoginPage = () => {
         <AuthLayout
             title="Iniciar sesión"
             subtitle="Seguí tu avance, correlativas y promedios."
-            footer={<>¿No tenés cuenta? <Link to="/register">Registrate</Link></>}
+            footer={<>¿No tenés cuenta? <Link to={desdeInvitado ? '/register?origen=invitado' : '/register'}>Registrate</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit}>
                 {sesionExpirada && !error && (
                     <Banner tone="info">Tu sesión venció. Volvé a ingresar para continuar.</Banner>
+                )}
+                {desdeInvitado && !error && (
+                    <Banner tone="info">Al ingresar guardamos en tu cuenta el progreso que cargaste como invitado.</Banner>
                 )}
                 {error && <Banner tone="error">{error}</Banner>}
                 <Input

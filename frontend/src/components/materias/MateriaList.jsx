@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { BookOpen, SearchX } from 'lucide-react';
-import api from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 import { getErrorMessage } from '../../utils/apiError';
 import { ESTADOS, NOTA_MAXIMA, NOTA_MINIMA } from '../../constants/estados';
@@ -25,7 +24,12 @@ function filtrar(materias, filtros) {
     );
 }
 
-const MateriaList = ({ materias, loading, notaMinima, onChanged }) => {
+/**
+ * Tabla editable del plan. `onActualizar(materia, cambios)` persiste el cambio y resuelve
+ * con la materia actualizada: en el panel es el PATCH de la API y en el modo invitado,
+ * el motor local de correlativas.
+ */
+const MateriaList = ({ materias, loading, notaMinima, onActualizar, onChanged, emptyMessage }) => {
     const toast = useToast();
     const [filtros, setFiltros] = useState(FILTROS_INICIALES);
     const [guardandoId, setGuardandoId] = useState(null);
@@ -45,13 +49,13 @@ const MateriaList = ({ materias, loading, notaMinima, onChanged }) => {
     const guardar = async (materia, cambios) => {
         setGuardandoId(materia.id);
         try {
-            const { data } = await api.patch(`/materias/${materia.id}`, cambios);
+            const data = await onActualizar(materia, cambios);
             setLocales((prev) => ({
                 fuente: materias,
                 porId: { ...(prev.fuente === materias ? prev.porId : {}), [data.id]: data },
             }));
             toast.success(mensajeGuardado(data, notaMinima));
-            onChanged();
+            onChanged?.();
             return true;
         } catch (error) {
             toast.error(getErrorMessage(error, 'No se pudo guardar el cambio.'));
@@ -103,7 +107,7 @@ const MateriaList = ({ materias, loading, notaMinima, onChanged }) => {
 
             {!cargandoPrimeraVez && lista.length === 0 && (
                 <EmptyState icon={BookOpen} title="Todavía no hay materias">
-                    Importá el Excel de tu plan de estudios para empezar a registrar tu avance.
+                    {emptyMessage ?? 'Importá el Excel de tu plan de estudios para empezar a registrar tu avance.'}
                 </EmptyState>
             )}
 

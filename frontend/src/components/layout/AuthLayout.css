@@ -63,3 +63,8 @@
     grid-template-columns: 1fr;
   }
 }
+
+.auth-panel > .brand,
+.auth-panel > .brand:hover {
+  text-decoration: none;
+}

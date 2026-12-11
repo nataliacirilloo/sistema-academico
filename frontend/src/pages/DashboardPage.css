@@ -1,71 +1,4 @@
 /* ==========================================================================
-   Página
-   ========================================================================== */
-.page {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  max-width: var(--page-max-width);
-  margin: 0 auto;
-  padding: 28px 24px 64px;
-}
-
-.page-header {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.page-header__titles {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.page-header__titles h1 {
-  overflow-wrap: anywhere;
-}
-
-.page-header__actions {
-  display: flex;
-  align-items: flex-end;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.page-header__carrera {
-  min-width: 220px;
-}
-
-.banner__action {
-  margin-top: 10px;
-}
-
-@media (max-width: 767px) {
-  .page {
-    gap: 16px;
-    padding: 20px 16px 48px;
-  }
-
-  .page-header {
-    align-items: stretch;
-  }
-
-  .page-header__actions,
-  .page-header__carrera {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .page-header__actions .btn {
-    flex: 1;
-  }
-}
-
-/* ==========================================================================
    Métricas
    ========================================================================== */
 .stats-grid {
@@ -531,5 +464,71 @@
 
   .plan-upload__actions .btn {
     width: 100%;
+  }
+}
+
+/* ==========================================================================
+   Vista del plan y planes precargados
+   ========================================================================== */
+.vista-plan {
+  align-self: flex-start;
+}
+
+.planes-rapidos {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.plan-rapido {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 14px;
+}
+
+.plan-rapido + .plan-rapido {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.plan-rapido__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.plan-rapido__texto strong {
+  font-weight: 600;
+}
+
+.plan-rapido__en-cuenta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8125rem;
+  color: var(--success-fg);
+  white-space: nowrap;
+}
+
+@media (max-width: 767px) {
+  .vista-plan {
+    align-self: stretch;
+  }
+
+  .plan-rapido {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .plan-rapido .btn {
+    min-height: 44px;
   }
 }

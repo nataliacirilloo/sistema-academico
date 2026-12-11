@@ -1,50 +1,73 @@
-import { useState } from 'react';
-import { RotateCcw, Upload, X } from 'lucide-react';
+import { useCallback, useState } from 'react';
+import { useLocation } from 'react-router-dom';
+import { CloudUpload, RotateCcw, Share2, Upload, X } from 'lucide-react';
 import AppHeader from '../components/layout/AppHeader';
+import SiteFooter from '../components/layout/SiteFooter';
+import AdSlot from '../components/ads/AdSlot';
 import StatsPanel from '../components/dashboard/StatsPanel';
 import PlanUpload from '../components/dashboard/PlanUpload';
-import MateriaList from '../components/materias/MateriaList';
+import PlanesBaseQuickStart from '../components/dashboard/PlanesBaseQuickStart';
+import ShareProgressModal from '../components/dashboard/ShareProgressModal';
+import VistaPlan from '../components/dashboard/VistaPlan';
 import Banner from '../components/ui/Banner';
 import Button from '../components/ui/Button';
 import Select from '../components/ui/Select';
+import api from '../services/api';
 import { useApiQuery } from '../hooks/useApiQuery';
+import { useMigracionInvitado } from '../hooks/useMigracionInvitado';
+import { usePageMeta } from '../hooks/usePageMeta';
+import { useToast } from '../hooks/useToast';
+import { NOTA_APROBACION_POR_DEFECTO } from '../utils/correlativas';
 import './DashboardPage.css';
 
-const NOTA_APROBACION_POR_DEFECTO = 4;
+const actualizarMateria = (materia, cambios) =>
+    api.patch(`/materias/${materia.id}`, cambios).then(({ data }) => data);
 
 const DashboardPage = () => {
+    const location = useLocation();
+    const toast = useToast();
     // null: el backend usa la carrera creada más recientemente
-    const [carreraElegida, setCarreraElegida] = useState(null);
+    const [carreraElegida, setCarreraElegida] = useState(location.state?.carreraId ?? null);
     const [mostrarImportacion, setMostrarImportacion] = useState(false);
+    const [mostrarCompartir, setMostrarCompartir] = useState(false);
     const [advertencias, setAdvertencias] = useState([]);
+    usePageMeta('Mi panel');
 
     const params = carreraElegida ? { carreraId: carreraElegida } : undefined;
     const carreras = useApiQuery('/carreras');
     const dashboard = useApiQuery('/materias/dashboard', params);
     const materias = useApiQuery('/materias', params);
+    const { reload: recargarCarreras } = carreras;
+    const { reload: recargarDashboard } = dashboard;
+    const { reload: recargarMaterias } = materias;
 
     const listaCarreras = carreras.data ?? [];
     const sinCarreras = carreras.data !== undefined && listaCarreras.length === 0;
     const carreraActualId = carreraElegida ?? dashboard.data?.carreraId ?? null;
     const notaMinima = dashboard.data?.notaMinimaAprobacion ?? NOTA_APROBACION_POR_DEFECTO;
     const errorDeCarga = carreras.error || dashboard.error || materias.error;
+    const hayMaterias = (dashboard.data?.totalMaterias ?? 0) > 0;
 
     const recargarProgreso = () => {
-        dashboard.reload();
-        materias.reload();
+        recargarDashboard();
+        recargarMaterias();
     };
 
-    const recargarTodo = () => {
-        carreras.reload();
-        recargarProgreso();
-    };
-
-    const handleImportado = (resultado) => {
+    const handleImportado = useCallback((resultado) => {
         setAdvertencias(resultado.advertencias ?? []);
         setMostrarImportacion(false);
         setCarreraElegida(resultado.carreraId);
-        recargarTodo();
-    };
+        recargarCarreras();
+        recargarDashboard();
+        recargarMaterias();
+    }, [recargarCarreras, recargarDashboard, recargarMaterias]);
+
+    const handleMigrado = useCallback((resultado) => {
+        handleImportado(resultado);
+        toast.success(`Guardamos tu progreso del modo invitado en ${resultado.carrera}.`);
+    }, [handleImportado, toast]);
+
+    const migracion = useMigracionInvitado(handleMigrado);
 
     return (
         <>
@@ -68,6 +91,11 @@ const DashboardPage = () => {
                                 ))}
                             </Select>
                         )}
+                        {hayMaterias && (
+                            <Button variant="secondary" icon={Share2} onClick={() => setMostrarCompartir(true)}>
+                                Compartir mi avance
+                            </Button>
+                        )}
                         {!sinCarreras && (
                             <Button
                                 variant={mostrarImportacion ? 'ghost' : 'secondary'}
@@ -75,16 +103,40 @@ const DashboardPage = () => {
                                 onClick={() => setMostrarImportacion((v) => !v)}
                                 aria-expanded={mostrarImportacion}
                             >
-                                {mostrarImportacion ? 'Cerrar' : 'Importar plan'}
+                                {mostrarImportacion ? 'Cerrar' : 'Agregar plan'}
                             </Button>
                         )}
                     </div>
                 </div>
 
+                {migracion.migrando && (
+                    <Banner tone="info" title="Guardando tu progreso del modo invitado…">
+                        <p>En unos segundos vas a ver tus materias en el panel.</p>
+                    </Banner>
+                )}
+
+                {migracion.error && (
+                    <Banner tone="error" title="No pudimos guardar tu progreso del modo invitado">
+                        <p>{migracion.error} Tu progreso sigue guardado en este navegador.</p>
+                        <Button variant="secondary" size="sm" icon={CloudUpload} onClick={migracion.reintentar} className="banner__action">
+                            Reintentar
+                        </Button>
+                    </Banner>
+                )}
+
                 {errorDeCarga && (
                     <Banner tone="error" title="No se pudieron cargar tus datos">
                         <p>{errorDeCarga}</p>
-                        <Button variant="secondary" size="sm" icon={RotateCcw} onClick={recargarTodo} className="banner__action">
+                        <Button
+                            variant="secondary"
+                            size="sm"
+                            icon={RotateCcw}
+                            onClick={() => {
+                                recargarCarreras();
+                                recargarProgreso();
+                            }}
+                            className="banner__action"
+                        >
                             Reintentar
                         </Button>
                     </Banner>
@@ -93,7 +145,7 @@ const DashboardPage = () => {
                 {advertencias.length > 0 && (
                     <Banner
                         tone="warning"
-                        title={`Se ignoraron ${advertencias.length} correlativa${advertencias.length === 1 ? '' : 's'} al importar`}
+                        title={`Revisá ${advertencias.length === 1 ? 'un aviso' : `${advertencias.length} avisos`} de la importación`}
                         onDismiss={() => setAdvertencias([])}
                     >
                         <ul>
@@ -102,13 +154,16 @@ const DashboardPage = () => {
                     </Banner>
                 )}
 
-                {(mostrarImportacion || sinCarreras) && (
-                    <PlanUpload
-                        carreras={listaCarreras}
-                        carreraActualId={carreraActualId}
-                        primerPlan={sinCarreras}
-                        onImported={handleImportado}
-                    />
+                {(mostrarImportacion || (sinCarreras && !migracion.migrando)) && (
+                    <>
+                        <PlanesBaseQuickStart carreras={listaCarreras} onImported={handleImportado} />
+                        <PlanUpload
+                            carreras={listaCarreras}
+                            carreraActualId={carreraActualId}
+                            primerPlan={sinCarreras}
+                            onImported={handleImportado}
+                        />
+                    </>
                 )}
 
                 {!sinCarreras && (
@@ -118,15 +173,25 @@ const DashboardPage = () => {
                             materias={materias.data}
                             loading={dashboard.loading && !dashboard.data}
                         />
-                        <MateriaList
+                        <VistaPlan
                             materias={materias.data}
                             loading={materias.loading}
                             notaMinima={notaMinima}
+                            onActualizar={actualizarMateria}
                             onChanged={recargarProgreso}
                         />
                     </>
                 )}
+
+                <AdSlot slot="dashboard" variant="banner" />
             </main>
+            <SiteFooter />
+
+            <ShareProgressModal
+                open={mostrarCompartir}
+                onClose={() => setMostrarCompartir(false)}
+                dashboard={dashboard.data}
+            />
         </>
     );
 };

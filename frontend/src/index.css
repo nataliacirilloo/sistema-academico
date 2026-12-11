@@ -626,3 +626,86 @@ select.control {
   background: var(--accent);
   color: var(--text-on-accent);
 }
+
+/* ==========================================================================
+   Página (estructura compartida por todas las vistas)
+   ========================================================================== */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: var(--page-max-width);
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+}
+
+.page-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.page-header__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.page-header__titles h1 {
+  overflow-wrap: anywhere;
+}
+
+.page-header__actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.page-header__carrera {
+  min-width: 220px;
+}
+
+.banner__action {
+  margin-top: 10px;
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 16px;
+    padding: 20px 16px 48px;
+  }
+
+  .page-header {
+    align-items: stretch;
+  }
+
+  .page-header__actions,
+  .page-header__carrera {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .page-header__actions .btn {
+    flex: 1;
+  }
+}
+
+/* Enlaces con forma de botón (navegación) */
+a.btn,
+a.btn:hover {
+  text-decoration: none;
+}
+
+a.btn--primary,
+a.btn--primary:hover {
+  color: var(--text-on-accent);
+}
+
+a.btn--secondary,
+a.btn--ghost {
+  color: var(--text-primary);
+}

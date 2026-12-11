@@ -5,6 +5,9 @@ const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8081').replac
 
 export const LOGIN_EXPIRED_PATH = '/login?sesion=expirada';
 
+// Descarga directa (Content-Disposition: attachment), por eso es un enlace y no una petición de Axios
+export const PLANTILLA_EXCEL_URL = `${API_URL}/api/planes/plantilla-excel`;
+
 const api = axios.create({
     baseURL: `${API_URL}/api`,
     headers: { Accept: 'application/json' },

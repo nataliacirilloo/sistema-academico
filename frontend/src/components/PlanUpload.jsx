@@ -34,7 +34,7 @@ const PlanUpload = ({ onUploadSuccess }) => {
             if (onUploadSuccess) onUploadSuccess();
         } catch (error) {
             console.error(error);
-            const errorMsg = error.response?.data || error.message || 'Error desconocido';
+            const errorMsg = error.response?.data?.detail || error.message || 'Error desconocido';
             setMessage('Error al importar el plan: ' + errorMsg);
         } finally {
             setLoading(false);

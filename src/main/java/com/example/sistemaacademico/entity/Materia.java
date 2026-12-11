@@ -1,13 +1,22 @@
 package com.example.sistemaacademico.entity;
 
 import jakarta.persistence.*;
-import lombok.Data;
+import lombok.Getter;
 import lombok.NoArgsConstructor;
+import lombok.Setter;
 
+import java.util.ArrayList;
+import java.util.List;
+
+// Getter/Setter en lugar de @Data: equals/hashCode/toString generados recorrerían
+// las correlativas (relación sobre la misma entidad) y pueden entrar en ciclo.
 @Entity
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
-@com.fasterxml.jackson.annotation.JsonIgnoreProperties({ "hibernateLazyInitializer", "handler" })
+@Table(uniqueConstraints = @UniqueConstraint(
+        name = "uk_materia_carrera_codigo",
+        columnNames = { "carrera_id", "codigo" }))
 public class Materia {
 
     @Id
@@ -17,7 +26,8 @@ public class Materia {
     @Column(nullable = false)
     private String nombre;
 
-    @Column(unique = true) 
+    // Único dentro de la carrera (ver @Table), no en todo el sistema
+    @Column(nullable = false)
     private String codigo;
 
     @Column(nullable = false)
@@ -30,13 +40,13 @@ public class Materia {
     private Integer creditos;
 
     @Enumerated(EnumType.STRING)
-    private EstadoMateria estado = EstadoMateria.PENDIENTE; // Default state
+    private EstadoMateria estado = EstadoMateria.PENDIENTE;
 
+    // Nota final de 1 a 10. Debajo de la mínima de aprobación se considera aplazo.
     private Integer nota;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "carrera_id")
-    @com.fasterxml.jackson.annotation.JsonIgnore
     private Carrera carrera;
 
     @ManyToMany(fetch = FetchType.LAZY)
@@ -45,6 +55,5 @@ public class Materia {
         joinColumns = @JoinColumn(name = "materia_id"),
         inverseJoinColumns = @JoinColumn(name = "correlativa_id")
     )
-    @com.fasterxml.jackson.annotation.JsonIgnoreProperties("correlativas")
-    private java.util.List<Materia> correlativas;
+    private List<Materia> correlativas = new ArrayList<>();
 }

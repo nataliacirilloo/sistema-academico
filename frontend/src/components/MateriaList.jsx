@@ -29,7 +29,7 @@ const MateriaList = ({ onUpdate, refreshTrigger }) => {
             if (onUpdate) onUpdate();
         } catch (error) {
             console.error("Status update error:", error);
-            alert('Error al actualizar estado');
+            alert(error.response?.data?.detail || 'Error al actualizar estado');
         }
     };
 

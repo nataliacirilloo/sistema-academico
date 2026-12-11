@@ -7,6 +7,9 @@ import lombok.NoArgsConstructor;
 @Entity
 @Data
 @NoArgsConstructor
+@Table(uniqueConstraints = @UniqueConstraint(
+        name = "uk_carrera_usuario_nombre",
+        columnNames = { "usuario_id", "nombre" }))
 public class Carrera {
 
     @Id

@@ -66,7 +66,7 @@ public class AcademicTrackingService {
                 .stream()
                 .sorted(Comparator.comparing(Materia::getAnio)
                         .thenComparing(Materia::getCuatrimestre)
-                        .thenComparing(Materia::getCodigo))
+                        .thenComparing(Materia::getCodigo, Comparator.nullsLast(Comparator.naturalOrder())))
                 .map(this::toResponse)
                 .toList();
     }

@@ -191,8 +191,16 @@ public class PlanEstudioService {
     }
 
     private ImportacionPlanResponse sincronizarMaterias(Carrera carrera, List<FilaPlan> filas) {
+        // Las materias heredadas sin código no se pueden emparejar con el archivo: se reemplazan
         Map<String, Materia> existentes = new LinkedHashMap<>();
-        materiaRepository.findByCarreraId(carrera.getId()).forEach(m -> existentes.put(m.getCodigo(), m));
+        List<Materia> eliminadas = new ArrayList<>();
+        for (Materia materia : materiaRepository.findByCarreraId(carrera.getId())) {
+            if (materia.getCodigo() == null || materia.getCodigo().isBlank()) {
+                eliminadas.add(materia);
+            } else {
+                existentes.put(materia.getCodigo(), materia);
+            }
+        }
 
         // Pase 1: crear o actualizar cada materia del archivo
         Map<String, Materia> porCodigo = new HashMap<>();
@@ -231,7 +239,7 @@ public class PlanEstudioService {
 
         // Las materias que ya no figuran en el archivo se eliminan. Las que quedan solo
         // pueden apuntar a materias del archivo, así que no quedan referencias colgadas.
-        List<Materia> eliminadas = new ArrayList<>(existentes.values());
+        eliminadas.addAll(existentes.values());
         materiaRepository.saveAll(porCodigo.values());
         materiaRepository.deleteAll(eliminadas);
 

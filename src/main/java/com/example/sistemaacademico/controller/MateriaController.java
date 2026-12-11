@@ -1,47 +1,61 @@
 package com.example.sistemaacademico.controller;
 
-import com.example.sistemaacademico.entity.EstadoMateria;
+import com.example.sistemaacademico.dto.ActualizarMateriaRequest;
+import com.example.sistemaacademico.dto.DashboardResponse;
+import com.example.sistemaacademico.dto.MateriaResponse;
 import com.example.sistemaacademico.service.AcademicTrackingService;
-import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.Map;
 
+/**
+ * Materias de la carrera indicada en ?carreraId=. Si no se indica, se usa
+ * la carrera creada más recientemente por el usuario.
+ */
 @RestController
 @RequestMapping("/api/materias")
-@CrossOrigin(origins = "*")
+@RequiredArgsConstructor
 public class MateriaController {
 
-    @Autowired
-    private AcademicTrackingService academicTrackingService;
+    private final AcademicTrackingService academicTrackingService;
 
     @GetMapping
-    public ResponseEntity<List<Map<String, Object>>> listarMaterias() {
-        return ResponseEntity.ok(academicTrackingService.obtenerMateriasConEstado());
+    public List<MateriaResponse> listarMaterias(@RequestParam(required = false) Long carreraId) {
+        return academicTrackingService.obtenerMateriasConEstado(carreraId);
     }
 
     @GetMapping("/dashboard")
-    public ResponseEntity<Map<String, Object>> obtenerDashboard() {
-        return ResponseEntity.ok(academicTrackingService.obtenerDashboard());
+    public DashboardResponse obtenerDashboard(@RequestParam(required = false) Long carreraId) {
+        return academicTrackingService.obtenerDashboard(carreraId);
     }
 
+    @PatchMapping("/{id}")
+    public MateriaResponse actualizarMateria(
+            @PathVariable Long id, @Valid @RequestBody ActualizarMateriaRequest request) {
+        return academicTrackingService.actualizarMateria(id, request);
+    }
+
+    // Ruta original, se mantiene para el frontend actual
     @PutMapping("/{id}/estado")
-    public ResponseEntity<?> actualizarEstado(@PathVariable Long id, @RequestBody Map<String, String> payload) {
-        try {
-            String nuevoEstadoStr = payload.get("estado");
-            EstadoMateria nuevoEstado = EstadoMateria.valueOf(nuevoEstadoStr);
-            Object actualizado = academicTrackingService.actualizarEstado(id, nuevoEstado);
-            return ResponseEntity.ok(actualizado);
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Estado inválido.");
-        } catch (RuntimeException e) {
-            e.printStackTrace();
-            return ResponseEntity.badRequest().body(e.getMessage());
-        } catch (Exception e) {
-            e.printStackTrace();
-            return ResponseEntity.internalServerError().body("Error interno: " + e.getMessage());
-        }
+    public MateriaResponse actualizarEstado(
+            @PathVariable Long id, @Valid @RequestBody ActualizarMateriaRequest request) {
+        return academicTrackingService.actualizarMateria(id, request);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarMateria(@PathVariable Long id) {
+        academicTrackingService.eliminarMateria(id);
+        return ResponseEntity.noContent().build();
     }
 }

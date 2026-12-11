@@ -1,145 +1,253 @@
 package com.example.sistemaacademico.service;
 
+import com.example.sistemaacademico.dto.ImportacionPlanResponse;
 import com.example.sistemaacademico.entity.Carrera;
+import com.example.sistemaacademico.entity.EstadoMateria;
 import com.example.sistemaacademico.entity.Materia;
+import com.example.sistemaacademico.entity.Usuario;
+import com.example.sistemaacademico.exception.BusinessRuleException;
 import com.example.sistemaacademico.repository.CarreraRepository;
 import com.example.sistemaacademico.repository.MateriaRepository;
-import org.apache.poi.ss.usermodel.*;
-
-import org.springframework.beans.factory.annotation.Autowired;
+import lombok.RequiredArgsConstructor;
+import org.apache.poi.EncryptedDocumentException;
+import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.Iterator;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
+/**
+ * Importa el plan de estudios desde la primera hoja de un Excel. La primera fila es
+ * el encabezado y las columnas son: Año | Cuatrimestre | Código | Materia | Correlativas.
+ * Las correlativas son códigos separados por coma o punto y coma ("-" o vacío = ninguna).
+ * Reimportar sincroniza por código y conserva el estado y la nota de cada materia.
+ */
 @Service
+@RequiredArgsConstructor
 public class PlanEstudioService {
 
-    @Autowired
-    private MateriaRepository materiaRepository;
+    private static final int COL_ANIO = 0;
+    private static final int COL_CUATRIMESTRE = 1;
+    private static final int COL_CODIGO = 2;
+    private static final int COL_NOMBRE = 3;
+    private static final int COL_CORRELATIVAS = 4;
 
-    @Autowired
-    private CarreraRepository carreraRepository;
+    private static final int CREDITOS_POR_DEFECTO = 6;
+    private static final int LARGO_MAXIMO_NOMBRE = 255;
+    private static final String CARRERA_POR_DEFECTO = "Mi carrera";
 
-    @Autowired
-    private com.example.sistemaacademico.repository.UsuarioRepository UsuarioRepository;
+    private final MateriaRepository materiaRepository;
+    private final CarreraRepository carreraRepository;
+    private final CurrentUserService currentUserService;
+    private final AcademicTrackingService academicTrackingService;
 
-    @org.springframework.transaction.annotation.Transactional
-    public void importarPlan(MultipartFile file) throws IOException {
+    private record FilaPlan(int numero, int anio, int cuatrimestre, String codigo, String nombre,
+                            List<String> correlativas) {
+    }
+
+    @Transactional
+    public ImportacionPlanResponse importarPlan(MultipartFile file, String nombreCarrera) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessRuleException("Seleccioná un archivo Excel con el plan de estudios.");
+        }
+        List<FilaPlan> filas = leerFilas(file);
+        if (filas.isEmpty()) {
+            throw new BusinessRuleException("El archivo no tiene materias debajo del encabezado.");
+        }
+
+        Usuario usuario = currentUserService.getCurrentUser();
+        Carrera carrera = obtenerOCrearCarrera(usuario, nombreCarrera);
+        return sincronizarMaterias(carrera, filas);
+    }
+
+    // ---------------------------------------------------------------- lectura del Excel
+
+    private List<FilaPlan> leerFilas(MultipartFile file) {
         try (InputStream inputStream = file.getInputStream();
                 Workbook workbook = WorkbookFactory.create(inputStream)) {
-
             Sheet sheet = workbook.getSheetAt(0);
-            Iterator<Row> rows = sheet.iterator();
             DataFormatter formatter = new DataFormatter();
+            List<FilaPlan> filas = new ArrayList<>();
+            Set<String> codigosVistos = new HashSet<>();
 
-            if (rows.hasNext())
-                rows.next();
-
-            // Get Current User
-            String email = org.springframework.security.core.context.SecurityContextHolder.getContext()
-                    .getAuthentication().getName();
-            com.example.sistemaacademico.entity.Usuario usuario = UsuarioRepository.findByEmail(email)
-                    .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
-
-            // Ensure Carrera for User
-            Carrera carrera = carreraRepository.findByUsuarioId(usuario.getId()).stream().findFirst().orElseGet(() -> {
-                Carrera c = new Carrera();
-                c.setNombre("Ingeniería Informática"); 
-                c.setDuracionAnios(5);
-                c.setUsuario(usuario);
-                return carreraRepository.save(c);
-            });
-
-            // Temporary storage for Pass 2
-            List<Row> rowList = new java.util.ArrayList<>();
-            while (rows.hasNext()) {
-                rowList.add(rows.next());
-            }
-
-            java.util.Map<String, Materia> codeToMateriaMap = new java.util.HashMap<>();
-
-            // PASS 1: Create Entities
-            int rowIdx = 1;
-            for (Row currentRow : rowList) {
-                rowIdx++;
-                try {
-                    String anioStr = formatter.formatCellValue(currentRow.getCell(0));
-                    String cuatStr = formatter.formatCellValue(currentRow.getCell(1));
-                    String codeStr = formatter.formatCellValue(currentRow.getCell(2));
-                    String nomStr = formatter.formatCellValue(currentRow.getCell(3));
-
-                    if (anioStr.trim().isEmpty() || nomStr.trim().isEmpty())
-                        continue;
-
-                    Materia materia = new Materia();
-                    materia.setAnio((int) tryParseDouble(anioStr));
-                    materia.setCuatrimestre((int) tryParseDouble(cuatStr));
-                    materia.setCodigo(codeStr.trim());
-                    materia.setNombre(nomStr.trim());
-                    materia.setCreditos(6);
-                    materia.setCarrera(carrera);
-                    materia.setEstado(com.example.sistemaacademico.entity.EstadoMateria.PENDIENTE);
-
-                    materia = materiaRepository.save(materia);
-                    codeToMateriaMap.put(materia.getCodigo(), materia);
-
-                } catch (Exception e) {
-                    throw new RuntimeException("Error en Fila " + rowIdx + " (Pase 1): " + e.getMessage());
+            for (Row row : sheet) {
+                if (row.getRowNum() == 0) {
+                    continue; // encabezado
                 }
-            }
-
-            // PASS 2: Link Correlatives
-            rowIdx = 1;
-            for (Row currentRow : rowList) {
-                rowIdx++;
-                try {
-                    String codeStr = formatter.formatCellValue(currentRow.getCell(2)).trim();
-                    String corrStr = formatter.formatCellValue(currentRow.getCell(4)); // Col 4: Correlativas
-
-                    if (corrStr == null || corrStr.trim().isEmpty() || corrStr.trim().equals("-")) {
-                        continue;
-                    }
-
-                    Materia currentMateria = codeToMateriaMap.get(codeStr);
-                    if (currentMateria == null)
-                        continue;
-
-                    java.util.List<Materia> correlativas = new java.util.ArrayList<>();
-                    // Split by comma, maybe space? "01, 02"
-                    String[] codes = corrStr.split(",");
-                    for (String c : codes) {
-                        String cleanCode = c.trim();
-                        if (!cleanCode.isEmpty()) {
-                            Materia dep = codeToMateriaMap.get(cleanCode);
-                            if (dep != null) {
-                                correlativas.add(dep);
-                            } else {
-                                System.err.println("Warning: Correlativa " + cleanCode + " not found for " + codeStr);
-                            }
-                        }
-                    }
-
-                    currentMateria.setCorrelativas(correlativas);
-                    materiaRepository.save(currentMateria);
-
-                } catch (Exception e) {
-                    throw new RuntimeException("Error en Fila " + rowIdx + " (Pase 2): " + e.getMessage());
+                FilaPlan fila = leerFila(row, formatter);
+                if (fila == null) {
+                    continue;
                 }
+                if (!codigosVistos.add(fila.codigo())) {
+                    throw errorEnFila(fila.numero(), "el código " + fila.codigo() + " está repetido");
+                }
+                filas.add(fila);
             }
+            return filas;
+        } catch (IOException | IllegalArgumentException | EncryptedDocumentException e) {
+            throw new BusinessRuleException("No se pudo leer el archivo: debe ser un Excel (.xlsx o .xls) válido.");
         }
     }
 
-    private double tryParseDouble(String val) {
-        try {
-            if (val == null || val.trim().isEmpty())
-                return 0;
-            return Double.parseDouble(val.trim().replace(",", "."));
-        } catch (NumberFormatException e) {
+    /** Devuelve null si la fila está vacía. */
+    private FilaPlan leerFila(Row row, DataFormatter formatter) {
+        int numero = row.getRowNum() + 1;
+        String anio = celda(row, COL_ANIO, formatter);
+        String cuatrimestre = celda(row, COL_CUATRIMESTRE, formatter);
+        String codigo = celda(row, COL_CODIGO, formatter);
+        String nombre = celda(row, COL_NOMBRE, formatter);
+        String correlativas = celda(row, COL_CORRELATIVAS, formatter);
+
+        if (anio.isEmpty() && codigo.isEmpty() && nombre.isEmpty()) {
+            return null;
+        }
+        if (nombre.isEmpty()) {
+            throw errorEnFila(numero, "falta el nombre de la materia");
+        }
+        if (codigo.isEmpty()) {
+            throw errorEnFila(numero, "falta el código de " + nombre);
+        }
+
+        Integer anioNumero = parsearEntero(anio);
+        if (anioNumero == null || anioNumero < 1) {
+            throw errorEnFila(numero, "el año \"" + anio + "\" no es válido");
+        }
+
+        return new FilaPlan(numero, anioNumero, parsearCuatrimestre(cuatrimestre, numero), codigo,
+                recortar(nombre), parsearCorrelativas(correlativas));
+    }
+
+    private static String celda(Row row, int columna, DataFormatter formatter) {
+        return formatter.formatCellValue(row.getCell(columna)).trim();
+    }
+
+    // Vacío o "Anual" se guarda como 0
+    private static int parsearCuatrimestre(String valor, int numeroFila) {
+        if (valor.isEmpty() || valor.equalsIgnoreCase("anual")) {
             return 0;
         }
+        Integer cuatrimestre = parsearEntero(valor);
+        if (cuatrimestre == null || cuatrimestre < 0) {
+            throw errorEnFila(numeroFila, "el cuatrimestre \"" + valor + "\" no es válido");
+        }
+        return cuatrimestre;
+    }
+
+    private static List<String> parsearCorrelativas(String valor) {
+        if (valor.isEmpty() || valor.equals("-")) {
+            return List.of();
+        }
+        return Arrays.stream(valor.split("[,;]"))
+                .map(String::trim)
+                .filter(c -> !c.isEmpty())
+                .distinct()
+                .toList();
+    }
+
+    private static Integer parsearEntero(String valor) {
+        try {
+            double numero = Double.parseDouble(valor.replace(",", "."));
+            return numero == Math.rint(numero) ? (int) numero : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static BusinessRuleException errorEnFila(int numeroFila, String detalle) {
+        return new BusinessRuleException("Fila " + numeroFila + ": " + detalle + ".");
+    }
+
+    // ---------------------------------------------------------------- persistencia
+
+    private Carrera obtenerOCrearCarrera(Usuario usuario, String nombreCarrera) {
+        String nombre = nombreCarrera == null ? "" : recortar(nombreCarrera.trim().replaceAll("\\s+", " "));
+        if (nombre.isEmpty()) {
+            return carreraRepository.findFirstByUsuarioIdOrderByIdDesc(usuario.getId())
+                    .orElseGet(() -> crearCarrera(usuario, CARRERA_POR_DEFECTO));
+        }
+        return carreraRepository.findByUsuarioIdAndNombre(usuario.getId(), nombre)
+                .orElseGet(() -> crearCarrera(usuario, nombre));
+    }
+
+    private Carrera crearCarrera(Usuario usuario, String nombre) {
+        Carrera carrera = new Carrera();
+        carrera.setNombre(nombre);
+        carrera.setUsuario(usuario);
+        return carreraRepository.save(carrera);
+    }
+
+    private ImportacionPlanResponse sincronizarMaterias(Carrera carrera, List<FilaPlan> filas) {
+        Map<String, Materia> existentes = new LinkedHashMap<>();
+        materiaRepository.findByCarreraId(carrera.getId()).forEach(m -> existentes.put(m.getCodigo(), m));
+
+        // Pase 1: crear o actualizar cada materia del archivo
+        Map<String, Materia> porCodigo = new HashMap<>();
+        int creadas = 0;
+        for (FilaPlan fila : filas) {
+            Materia materia = existentes.remove(fila.codigo());
+            if (materia == null) {
+                materia = new Materia();
+                materia.setCarrera(carrera);
+                materia.setCodigo(fila.codigo());
+                materia.setCreditos(CREDITOS_POR_DEFECTO);
+                materia.setEstado(EstadoMateria.PENDIENTE);
+                creadas++;
+            }
+            materia.setNombre(fila.nombre());
+            materia.setAnio(fila.anio());
+            materia.setCuatrimestre(fila.cuatrimestre());
+            porCodigo.put(fila.codigo(), materia);
+        }
+
+        // Pase 2: enlazar correlativas (reemplaza las que tuviera de una importación anterior)
+        List<String> advertencias = new ArrayList<>();
+        for (FilaPlan fila : filas) {
+            Materia materia = porCodigo.get(fila.codigo());
+            materia.getCorrelativas().clear();
+            for (String codigoCorrelativa : fila.correlativas()) {
+                Materia correlativa = porCodigo.get(codigoCorrelativa);
+                if (correlativa == null || correlativa == materia) {
+                    advertencias.add("Fila " + fila.numero() + ": se ignoró la correlativa " + codigoCorrelativa
+                            + " de " + fila.nombre() + " porque no es otra materia del plan.");
+                } else {
+                    materia.getCorrelativas().add(correlativa);
+                }
+            }
+        }
+
+        // Las materias que ya no figuran en el archivo se eliminan. Las que quedan solo
+        // pueden apuntar a materias del archivo, así que no quedan referencias colgadas.
+        List<Materia> eliminadas = new ArrayList<>(existentes.values());
+        materiaRepository.saveAll(porCodigo.values());
+        materiaRepository.deleteAll(eliminadas);
+
+        academicTrackingService.recalcularEstados(new ArrayList<>(porCodigo.values()));
+
+        return ImportacionPlanResponse.builder()
+                .carreraId(carrera.getId())
+                .carrera(carrera.getNombre())
+                .materiasCreadas(creadas)
+                .materiasActualizadas(filas.size() - creadas)
+                .materiasEliminadas(eliminadas.size())
+                .advertencias(advertencias)
+                .build();
+    }
+
+    private static String recortar(String texto) {
+        return texto.length() > LARGO_MAXIMO_NOMBRE ? texto.substring(0, LARGO_MAXIMO_NOMBRE) : texto;
     }
 }

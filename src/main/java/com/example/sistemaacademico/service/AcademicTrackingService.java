@@ -1,153 +1,267 @@
 package com.example.sistemaacademico.service;
 
+import com.example.sistemaacademico.dto.ActualizarMateriaRequest;
+import com.example.sistemaacademico.dto.CarreraResponse;
+import com.example.sistemaacademico.dto.DashboardResponse;
+import com.example.sistemaacademico.dto.MateriaResponse;
+import com.example.sistemaacademico.entity.Carrera;
 import com.example.sistemaacademico.entity.EstadoMateria;
 import com.example.sistemaacademico.entity.Materia;
+import com.example.sistemaacademico.entity.Usuario;
+import com.example.sistemaacademico.exception.BusinessRuleException;
+import com.example.sistemaacademico.exception.ResourceNotFoundException;
+import com.example.sistemaacademico.repository.CarreraRepository;
 import com.example.sistemaacademico.repository.MateriaRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.HashMap;
+import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
+import java.util.Objects;
+import java.util.Optional;
 
 @Service
 @Transactional
 public class AcademicTrackingService {
 
-    @Autowired
-    private MateriaRepository materiaRepository;
+    private final MateriaRepository materiaRepository;
+    private final CarreraRepository carreraRepository;
+    private final CurrentUserService currentUserService;
+    private final int notaMinimaAprobacion;
 
-    @Autowired
-    private com.example.sistemaacademico.repository.UsuarioRepository usuarioRepository;
-
-    private com.example.sistemaacademico.entity.Usuario getCurrentUser() {
-        String email = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication()
-                .getName();
-        return usuarioRepository.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Usuario no encontrado"));
+    public AcademicTrackingService(
+            MateriaRepository materiaRepository,
+            CarreraRepository carreraRepository,
+            CurrentUserService currentUserService,
+            @Value("${app.academico.nota-minima-aprobacion}") int notaMinimaAprobacion) {
+        this.materiaRepository = materiaRepository;
+        this.carreraRepository = carreraRepository;
+        this.currentUserService = currentUserService;
+        this.notaMinimaAprobacion = notaMinimaAprobacion;
     }
 
-    public List<Materia> listarTodasLasMaterias() {
-        return materiaRepository.findByCarrera_Usuario_Id(getCurrentUser().getId());
+    // ---------------------------------------------------------------- consultas
+
+    @Transactional(readOnly = true)
+    public List<CarreraResponse> listarCarreras() {
+        Long usuarioId = currentUserService.getCurrentUser().getId();
+        return carreraRepository.findByUsuarioIdOrderByNombreAsc(usuarioId).stream()
+                .map(c -> CarreraResponse.builder()
+                        .id(c.getId())
+                        .nombre(c.getNombre())
+                        .cantidadMaterias(materiaRepository.countByCarreraId(c.getId()))
+                        .build())
+                .toList();
     }
 
-    public Materia actualizarEstado(Long materiaId, EstadoMateria nuevoEstado) {
-        Materia materia = materiaRepository.findById(materiaId)
-                .orElseThrow(() -> new RuntimeException("Materia no encontrada"));
+    @Transactional(readOnly = true)
+    public List<MateriaResponse> obtenerMateriasConEstado(Long carreraId) {
+        Usuario usuario = currentUserService.getCurrentUser();
+        return resolverCarrera(usuario, carreraId)
+                .map(c -> materiaRepository.findByCarreraId(c.getId()))
+                .orElse(List.of())
+                .stream()
+                .sorted(Comparator.comparing(Materia::getAnio)
+                        .thenComparing(Materia::getCuatrimestre)
+                        .thenComparing(Materia::getCodigo))
+                .map(this::toResponse)
+                .toList();
+    }
 
-        // Validaciones Reglas de Negocio
-        if (nuevoEstado == EstadoMateria.CURSANDO) {
-            if (!esCursable(materia)) {
-                throw new RuntimeException("No se puede cursar: Materia bloqueada o correlativas pendientes.");
-            }
-        }
+    @Transactional(readOnly = true)
+    public DashboardResponse obtenerDashboard(Long carreraId) {
+        Usuario usuario = currentUserService.getCurrentUser();
+        Optional<Carrera> carrera = resolverCarrera(usuario, carreraId);
+        List<Materia> materias = carrera
+                .map(c -> materiaRepository.findByCarreraId(c.getId()))
+                .orElse(List.of());
 
-        if (nuevoEstado == EstadoMateria.APROBADA) {
-            // Nota validation would be here
+        Map<EstadoMateria, Long> porEstado = new EnumMap<>(EstadoMateria.class);
+        for (EstadoMateria estado : EstadoMateria.values()) {
+            porEstado.put(estado, 0L);
         }
+        materias.stream()
+                .map(Materia::getEstado)
+                .filter(Objects::nonNull)
+                .forEach(estado -> porEstado.merge(estado, 1L, Long::sum));
+
+        long aprobadas = porEstado.get(EstadoMateria.APROBADA);
+        List<Integer> notasAprobadas = materias.stream()
+                .filter(m -> m.getEstado() == EstadoMateria.APROBADA)
+                .map(Materia::getNota)
+                .filter(Objects::nonNull)
+                .toList();
+        List<Integer> todasLasNotas = materias.stream()
+                .map(Materia::getNota)
+                .filter(Objects::nonNull)
+                .toList();
+
+        return DashboardResponse.builder()
+                .carreraId(carrera.map(Carrera::getId).orElse(null))
+                .carrera(carrera.map(Carrera::getNombre).orElse(null))
+                .alumno(nombreCompleto(usuario))
+                .totalMaterias(materias.size())
+                .materiasAprobadas(aprobadas)
+                .materiasCursadas(porEstado.get(EstadoMateria.CURSANDO))
+                .materiasPendientes(porEstado.get(EstadoMateria.PENDIENTE))
+                .materiasBloqueadas(porEstado.get(EstadoMateria.BLOQUEADA))
+                .materiasPorEstado(porEstado)
+                .porcentajeAvance(materias.isEmpty() ? 0 : redondear(aprobadas * 100.0 / materias.size()))
+                .promedioSinAplazos(promedio(notasAprobadas))
+                .promedioConAplazos(promedio(todasLasNotas))
+                .cantidadAplazos(todasLasNotas.stream().filter(n -> n < notaMinimaAprobacion).count())
+                .notaMinimaAprobacion(notaMinimaAprobacion)
+                .build();
+    }
+
+    // ---------------------------------------------------------------- comandos
+
+    public MateriaResponse actualizarMateria(Long materiaId, ActualizarMateriaRequest request) {
+        Materia materia = obtenerMateriaPropia(materiaId);
+        EstadoMateria nuevoEstado = request.getEstado() != null ? request.getEstado() : materia.getEstado();
+
+        validarTransicion(materia, nuevoEstado);
+        Integer nuevaNota = resolverNota(materia, request, nuevoEstado);
 
         materia.setEstado(nuevoEstado);
-        materia = materiaRepository.save(materia);
+        materia.setNota(nuevaNota);
+        recalcularEstados(materiaRepository.findByCarreraId(materia.getCarrera().getId()));
 
-        // Disparar actualizaciones en cascada
-        actualizarEstadosAutomaticamente();
-
-        return materia;
+        return toResponse(materia);
     }
 
-    public void actualizarEstadosAutomaticamente() {
-        List<Materia> todas = listarTodasLasMaterias();
-        boolean changed = false;
+    public void eliminarMateria(Long materiaId) {
+        Materia materia = obtenerMateriaPropia(materiaId);
+        List<Materia> restantes = materiaRepository.findByCarreraId(materia.getCarrera().getId()).stream()
+                .filter(m -> !m.getId().equals(materia.getId()))
+                .toList();
 
-        for (Materia m : todas) {
-            // Solo re-evaluamos materias no aprobadas ni cursando
-            if (m.getEstado() == EstadoMateria.APROBADA || m.getEstado() == EstadoMateria.CURSANDO) {
+        // Quitarla como correlativa de las demás antes de borrarla
+        restantes.forEach(m -> m.getCorrelativas().removeIf(c -> c.getId().equals(materia.getId())));
+        materiaRepository.delete(materia);
+        recalcularEstados(restantes);
+    }
+
+    /**
+     * Motor de correlativas: las materias que no están aprobadas ni en curso quedan
+     * PENDIENTE si todas sus correlativas están aprobadas y BLOQUEADA si no.
+     * Una sola pasada alcanza porque el cálculo nunca produce nuevas APROBADAS.
+     */
+    public void recalcularEstados(List<Materia> materias) {
+        for (Materia materia : materias) {
+            if (materia.getEstado() == EstadoMateria.APROBADA || materia.getEstado() == EstadoMateria.CURSANDO) {
                 continue;
             }
-
-            // Verificar si todas las correlativas están aprobadas
-            boolean correlativasAprobadas = true;
-            if (m.getCorrelativas() != null) {
-                for (Materia corr : m.getCorrelativas()) {
-                    if (corr.getEstado() != EstadoMateria.APROBADA) {
-                        correlativasAprobadas = false;
-                        break;
-                    }
-                }
-            }
-
-            EstadoMateria estadoCalculado = correlativasAprobadas ? EstadoMateria.PENDIENTE : EstadoMateria.BLOQUEADA;
-
-            if (m.getEstado() != estadoCalculado) {
-                m.setEstado(estadoCalculado);
-                changed = true;
-            }
-        }
-
-        if (changed) {
-            materiaRepository.saveAll(todas);
+            materia.setEstado(correlativasAprobadas(materia) ? EstadoMateria.PENDIENTE : EstadoMateria.BLOQUEADA);
         }
     }
 
-    public boolean esCursable(Materia materia) {
-        if (materia.getEstado() == EstadoMateria.APROBADA || materia.getEstado() == EstadoMateria.CURSANDO) {
-            return false;
+    // ---------------------------------------------------------------- reglas
+
+    private void validarTransicion(Materia materia, EstadoMateria nuevoEstado) {
+        EstadoMateria estadoActual = materia.getEstado();
+        if (nuevoEstado == estadoActual) {
+            return;
         }
-        if (materia.getCorrelativas() == null || materia.getCorrelativas().isEmpty()) {
-            return true;
+        if (nuevoEstado == EstadoMateria.BLOQUEADA) {
+            throw new BusinessRuleException("El estado BLOQUEADA lo asigna el sistema según las correlativas.");
         }
+        boolean avanza = nuevoEstado == EstadoMateria.CURSANDO || nuevoEstado == EstadoMateria.APROBADA;
+        if (avanza && !correlativasAprobadas(materia)) {
+            throw new BusinessRuleException("No se puede pasar " + materia.getNombre() + " a " + nuevoEstado
+                    + ": faltan aprobar " + String.join(", ", correlativasFaltantes(materia)) + ".");
+        }
+    }
+
+    /**
+     * Decide la nota resultante. Una nota informada que contradice el estado se rechaza;
+     * una nota anterior que deja de ser coherente con el nuevo estado se descarta.
+     */
+    private Integer resolverNota(Materia materia, ActualizarMateriaRequest request, EstadoMateria nuevoEstado) {
+        boolean informada = request.isNotaInformada();
+        Integer nota = informada ? request.getNota() : materia.getNota();
+        if (nota == null) {
+            return null;
+        }
+
+        boolean aprobatoria = nota >= notaMinimaAprobacion;
+        boolean aprobada = nuevoEstado == EstadoMateria.APROBADA;
+        if (aprobada == aprobatoria) {
+            return nota;
+        }
+        if (!informada) {
+            return null;
+        }
+        if (aprobada) {
+            throw new BusinessRuleException("Con " + nota + " la materia no queda aprobada (la mínima es "
+                    + notaMinimaAprobacion + "). Registrala como aplazo sin marcarla APROBADA.");
+        }
+        throw new BusinessRuleException("Una nota de " + notaMinimaAprobacion
+                + " o más solo puede cargarse en una materia APROBADA.");
+    }
+
+    private boolean correlativasAprobadas(Materia materia) {
+        return materia.getCorrelativas().stream().allMatch(c -> c.getEstado() == EstadoMateria.APROBADA);
+    }
+
+    private List<String> correlativasFaltantes(Materia materia) {
         return materia.getCorrelativas().stream()
-                .allMatch(c -> c.getEstado() == EstadoMateria.APROBADA);
+                .filter(c -> c.getEstado() != EstadoMateria.APROBADA)
+                .map(Materia::getNombre)
+                .toList();
     }
 
-    public Map<String, Object> obtenerDashboard() {
-        List<Materia> todas = listarTodasLasMaterias(); // Uses filtered list
-
-        long aprobadas = todas.stream().filter(m -> m.getEstado() == EstadoMateria.APROBADA).count();
-        long cursando = todas.stream().filter(m -> m.getEstado() == EstadoMateria.CURSANDO).count();
-        long pendientes = todas.stream().filter(m -> m.getEstado() == EstadoMateria.PENDIENTE).count();
-        long bloqueadas = todas.stream().filter(m -> m.getEstado() == EstadoMateria.BLOQUEADA).count();
-
-        double porcentaje = todas.isEmpty() ? 0 : ((double) aprobadas / todas.size()) * 100;
-
-        Map<String, Object> dashboard = new HashMap<>();
-        dashboard.put("totalMaterias", todas.size());
-        dashboard.put("materiasAprobadas", aprobadas);
-        dashboard.put("materiasCursadas", cursando);
-        dashboard.put("materiasPendientes", pendientes);
-        dashboard.put("materiasBloqueadas", bloqueadas);
-        dashboard.put("porcentajeAvance", Math.round(porcentaje * 100.0) / 100.0);
-        dashboard.put("carrera", "Ingeniería Informática"); // TODO: Load actual carrera name
-        dashboard.put("alumno", getCurrentUser().getNombre() + " " + getCurrentUser().getApellido());
-
-        return dashboard;
+    private boolean esCursable(Materia materia) {
+        return materia.getEstado() == EstadoMateria.PENDIENTE && correlativasAprobadas(materia);
     }
 
-    public List<Map<String, Object>> obtenerMateriasConEstado() {
-        List<Materia> materias = listarTodasLasMaterias();
-        return materias.stream().map(m -> {
-            Map<String, Object> map = new HashMap<>();
-            map.put("id", m.getId());
-            map.put("nombre", m.getNombre());
-            map.put("anio", m.getAnio());
-            map.put("cuatrimestre", m.getCuatrimestre());
-            map.put("creditos", m.getCreditos());
-            map.put("estado", m.getEstado());
-            map.put("nota", m.getNota());
-            boolean cursable = esCursable(m);
-            map.put("esCursable", cursable);
+    // ---------------------------------------------------------------- soporte
 
-            if (!cursable && m.getEstado() == EstadoMateria.BLOQUEADA) {
-                List<String> faltantes = m.getCorrelativas().stream()
-                        .filter(c -> c.getEstado() != EstadoMateria.APROBADA)
-                        .map(Materia::getNombre)
-                        .collect(Collectors.toList());
-                map.put("correlativasFaltantes", faltantes);
-            }
+    private Materia obtenerMateriaPropia(Long materiaId) {
+        Long usuarioId = currentUserService.getCurrentUser().getId();
+        return materiaRepository.findByIdAndCarrera_Usuario_Id(materiaId, usuarioId)
+                .orElseThrow(() -> new ResourceNotFoundException("Materia no encontrada."));
+    }
 
-            return map;
-        }).collect(Collectors.toList());
+    private Optional<Carrera> resolverCarrera(Usuario usuario, Long carreraId) {
+        if (carreraId == null) {
+            return carreraRepository.findFirstByUsuarioIdOrderByIdDesc(usuario.getId());
+        }
+        return Optional.of(carreraRepository.findByIdAndUsuarioId(carreraId, usuario.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Carrera no encontrada.")));
+    }
+
+    private MateriaResponse toResponse(Materia materia) {
+        return MateriaResponse.builder()
+                .id(materia.getId())
+                .codigo(materia.getCodigo())
+                .nombre(materia.getNombre())
+                .anio(materia.getAnio())
+                .cuatrimestre(materia.getCuatrimestre())
+                .creditos(materia.getCreditos())
+                .estado(materia.getEstado())
+                .nota(materia.getNota())
+                .esCursable(esCursable(materia))
+                .correlativasFaltantes(correlativasFaltantes(materia))
+                .build();
+    }
+
+    private static String nombreCompleto(Usuario usuario) {
+        return String.join(" ",
+                Objects.toString(usuario.getNombre(), ""),
+                Objects.toString(usuario.getApellido(), "")).trim();
+    }
+
+    private static Double promedio(List<Integer> notas) {
+        return notas.isEmpty()
+                ? null
+                : redondear(notas.stream().mapToInt(Integer::intValue).average().orElse(0));
+    }
+
+    private static double redondear(double valor) {
+        return Math.round(valor * 100.0) / 100.0;
     }
 }

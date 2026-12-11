@@ -2,6 +2,7 @@ package com.example.sistemaacademico.service;
 
 import com.example.sistemaacademico.dto.ActualizarMateriaRequest;
 import com.example.sistemaacademico.dto.DashboardResponse;
+import com.example.sistemaacademico.dto.ImportarPlanBaseRequest.ProgresoMateria;
 import com.example.sistemaacademico.entity.Carrera;
 import com.example.sistemaacademico.entity.EstadoMateria;
 import com.example.sistemaacademico.entity.Materia;
@@ -17,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -145,6 +147,41 @@ class AcademicTrackingServiceTest {
         assertEquals(0.0, dashboard.getPorcentajeAvance());
         assertNull(dashboard.getPromedioSinAplazos());
         assertNull(dashboard.getCarrera());
+    }
+
+    @Test
+    void aplicarProgreso_descartaLoIncoherenteSinTocarLoQueNoVino() {
+        Materia base = materia(1L, EstadoMateria.PENDIENTE, null);
+        Materia dependiente = materia(2L, EstadoMateria.BLOQUEADA, null, base);
+        Materia nieta = materia(3L, EstadoMateria.BLOQUEADA, null, dependiente);
+        Materia previa = materia(4L, EstadoMateria.APROBADA, 9, base); // ya cargada en la cuenta
+        Map<String, Materia> porCodigo = Map.of("1", base, "2", dependiente, "3", nieta, "4", previa);
+
+        List<String> advertencias = service.aplicarProgreso(porCodigo, List.of(
+                new ProgresoMateria("1", EstadoMateria.CURSANDO, 2),      // aplazo mientras la cursa
+                new ProgresoMateria("2", EstadoMateria.APROBADA, 8),      // sin la correlativa aprobada
+                new ProgresoMateria("3", EstadoMateria.CURSANDO, null),   // depende de la anterior
+                new ProgresoMateria("9", EstadoMateria.APROBADA, 7)));    // no existe en el plan
+
+        assertEquals(EstadoMateria.CURSANDO, base.getEstado());
+        assertEquals(2, base.getNota());
+        assertEquals(EstadoMateria.PENDIENTE, dependiente.getEstado());
+        assertNull(dependiente.getNota());
+        assertEquals(EstadoMateria.PENDIENTE, nieta.getEstado());
+        assertEquals(EstadoMateria.APROBADA, previa.getEstado());
+        assertEquals(3, advertencias.size());
+    }
+
+    @Test
+    void aplicarProgreso_descartaNotaQueNoCoincideConElEstado() {
+        Materia materia = materia(1L, EstadoMateria.PENDIENTE, null);
+
+        List<String> advertencias = service.aplicarProgreso(Map.of("1", materia),
+                List.of(new ProgresoMateria("1", EstadoMateria.APROBADA, 3)));
+
+        assertEquals(EstadoMateria.APROBADA, materia.getEstado());
+        assertNull(materia.getNota());
+        assertEquals(1, advertencias.size());
     }
 
     private Materia materia(long id, EstadoMateria estado, Integer nota, Materia... correlativas) {

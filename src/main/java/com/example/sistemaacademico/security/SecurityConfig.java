@@ -3,6 +3,7 @@ package com.example.sistemaacademico.security;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
@@ -36,6 +37,9 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource())) // Enable CORS
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/error").permitAll()
+                        // Catálogo de planes y plantilla: públicos para el modo invitado y las páginas indexables
+                        .requestMatchers(HttpMethod.GET, "/api/planes-base", "/api/planes-base/*",
+                                "/api/planes/plantilla-excel").permitAll()
                         .anyRequest().authenticated() // Protect everything else
                 )
                 // Sin token o con token vencido: 401 (el frontend cierra la sesión)

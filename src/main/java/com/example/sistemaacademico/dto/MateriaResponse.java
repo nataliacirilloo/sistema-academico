@@ -22,5 +22,7 @@ public class MateriaResponse {
     private EstadoMateria estado;
     private Integer nota;
     private boolean esCursable;
+    // Códigos de las correlativas: permiten calcular qué materias destraba cada una
+    private List<String> correlativas;
     private List<String> correlativasFaltantes;
 }

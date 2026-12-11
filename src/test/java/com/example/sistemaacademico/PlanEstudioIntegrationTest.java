@@ -16,11 +16,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -29,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -176,6 +180,78 @@ class PlanEstudioIntegrationTest {
                                 + "\",\"password\":\"clave-de-prueba\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El email ya está registrado."));
+    }
+
+    @Test
+    void planesPrecargados_sonPublicosYSeImportanConElProgresoDelInvitado() throws Exception {
+        String slug = "ingenieria-sistemas-informaticos-uai";
+
+        // Catálogo y detalle sin sesión
+        mockMvc.perform(get("/api/planes-base")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.slug == '" + slug + "')].cantidadMaterias").value(52));
+        mockMvc.perform(get("/api/planes-base/" + slug)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.materias", hasSize(52)))
+                .andExpect(jsonPath("$.fuente").exists());
+        mockMvc.perform(get("/api/planes-base/no-existe")).andExpect(status().isNotFound());
+
+        // Importar sí requiere sesión
+        mockMvc.perform(post("/api/planes-base/" + slug + "/importar")).andExpect(status().isUnauthorized());
+
+        // Progreso del modo invitado: 01 aprobada con 9, 10 aprobada con 7, 11 cursando, y una
+        // entrada incoherente (22 aprobada sin su correlativa 11 aprobada)
+        String token = registrar("Dana");
+        String progreso = "{\"progreso\":["
+                + "{\"codigo\":\"01\",\"estado\":\"APROBADA\",\"nota\":9},"
+                + "{\"codigo\":\"10\",\"estado\":\"APROBADA\",\"nota\":7},"
+                + "{\"codigo\":\"11\",\"estado\":\"CURSANDO\"},"
+                + "{\"codigo\":\"22\",\"estado\":\"APROBADA\",\"nota\":8}]}";
+        mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON).content(progreso))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.carrera").value("Ingeniería en Sistemas Informáticos (UAI)"))
+                .andExpect(jsonPath("$.materiasCreadas").value(52))
+                .andExpect(jsonPath("$.advertencias", hasSize(1)));
+
+        String materias = contenido(get("/api/materias"), token);
+        assertEstado(materias, "11", "CURSANDO");
+        assertEstado(materias, "22", "BLOQUEADA");
+        assertEstado(materias, "06", "BLOQUEADA");
+        assertEquals(List.of(List.of("29", "37", "41")),
+                JsonPath.read(materias, "$[?(@.codigo == '44')].correlativas"));
+        mockMvc.perform(get("/api/materias/dashboard").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.materiasAprobadas").value(2))
+                .andExpect(jsonPath("$.promedioSinAplazos").value(8.0));
+
+        // Volver a importarlo sin cuerpo conserva el progreso
+        mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.materiasCreadas").value(0));
+        assertEstado(contenido(get("/api/materias"), token), "01", "APROBADA");
+    }
+
+    @Test
+    void plantillaExcel_esPublicaYElImportadorLaAcepta() throws Exception {
+        byte[] plantilla = mockMvc.perform(get("/api/planes/plantilla-excel"))
+                .andExpect(status().isOk())
+                .andExpect(header()
+                        .string("Content-Disposition", containsString("plantilla-plan-de-estudios.xlsx")))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(plantilla))) {
+            Row header = workbook.getSheetAt(0).getRow(0);
+            List<String> columnas = new ArrayList<>();
+            header.forEach(celda -> columnas.add(celda.getStringCellValue()));
+            assertEquals(List.of("Año", "Cuatrimestre", "Código", "Materia", "Correlativas"), columnas);
+        }
+
+        String token = registrar("Eli");
+        mockMvc.perform(multipart("/api/plan/upload")
+                        .file(new MockMultipartFile("file", "plantilla.xlsx", "application/octet-stream", plantilla))
+                        .param("carrera", "Desde plantilla")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.materiasCreadas").value(6))
+                .andExpect(jsonPath("$.advertencias", hasSize(0)));
     }
 
     // ---------------------------------------------------------------- helpers

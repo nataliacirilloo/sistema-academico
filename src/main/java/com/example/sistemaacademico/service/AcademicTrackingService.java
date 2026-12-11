@@ -3,6 +3,7 @@ package com.example.sistemaacademico.service;
 import com.example.sistemaacademico.dto.ActualizarMateriaRequest;
 import com.example.sistemaacademico.dto.CarreraResponse;
 import com.example.sistemaacademico.dto.DashboardResponse;
+import com.example.sistemaacademico.dto.ImportarPlanBaseRequest.ProgresoMateria;
 import com.example.sistemaacademico.dto.MateriaResponse;
 import com.example.sistemaacademico.entity.Carrera;
 import com.example.sistemaacademico.entity.EstadoMateria;
@@ -16,12 +17,15 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 @Transactional
@@ -159,6 +163,57 @@ public class AcademicTrackingService {
         }
     }
 
+    /**
+     * Aplica el progreso cargado fuera de la cuenta (modo invitado) a las materias de un plan.
+     * Las entradas incoherentes no cortan la importación: se descartan y se informan como
+     * advertencias. Solo se revisan las materias que trae el progreso, para no alterar lo que
+     * la persona ya tenía cargado en su cuenta.
+     */
+    public List<String> aplicarProgreso(Map<String, Materia> porCodigo, List<ProgresoMateria> progreso) {
+        List<String> advertencias = new ArrayList<>();
+        Set<Materia> tocadas = new LinkedHashSet<>();
+        for (ProgresoMateria item : progreso) {
+            Materia materia = porCodigo.get(item.codigo());
+            if (materia == null) {
+                advertencias.add("Se ignoró el progreso de la materia " + item.codigo() + " porque no está en el plan.");
+                continue;
+            }
+            if (item.estado() == EstadoMateria.BLOQUEADA) {
+                continue; // lo calcula el sistema
+            }
+            Integer nota = item.nota();
+            if (nota != null && (nota >= notaMinimaAprobacion) != (item.estado() == EstadoMateria.APROBADA)) {
+                advertencias.add("Se descartó la nota " + nota + " de " + materia.getNombre()
+                        + " porque no coincide con su estado.");
+                nota = null;
+            }
+            materia.setEstado(item.estado());
+            materia.setNota(nota);
+            tocadas.add(materia);
+        }
+
+        // Lo que avanza sin las correlativas aprobadas vuelve a pendiente. Se repite porque
+        // revertir una aprobada puede dejar sin correlativas a otra que dependía de ella.
+        boolean huboCambios = true;
+        while (huboCambios) {
+            huboCambios = false;
+            for (Materia materia : tocadas) {
+                boolean avanza = materia.getEstado() == EstadoMateria.APROBADA
+                        || materia.getEstado() == EstadoMateria.CURSANDO;
+                if (avanza && !correlativasAprobadas(materia)) {
+                    advertencias.add(materia.getNombre() + " no se marcó como " + materia.getEstado().name().toLowerCase()
+                            + " porque le faltan correlativas aprobadas.");
+                    materia.setEstado(EstadoMateria.PENDIENTE);
+                    if (materia.getNota() != null && materia.getNota() >= notaMinimaAprobacion) {
+                        materia.setNota(null);
+                    }
+                    huboCambios = true;
+                }
+            }
+        }
+        return advertencias;
+    }
+
     // ---------------------------------------------------------------- reglas
 
     private void validarTransicion(Materia materia, EstadoMateria nuevoEstado) {
@@ -245,6 +300,7 @@ public class AcademicTrackingService {
                 .estado(materia.getEstado())
                 .nota(materia.getNota())
                 .esCursable(esCursable(materia))
+                .correlativas(materia.getCorrelativas().stream().map(Materia::getCodigo).toList())
                 .correlativasFaltantes(correlativasFaltantes(materia))
                 .build();
     }

@@ -1,0 +1,360 @@
+/* ==========================================================================
+   Filtros
+   ========================================================================== */
+.materia-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.search-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.search-control svg {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-control .control {
+  padding-left: 36px;
+}
+
+@media (max-width: 1023px) {
+  .materia-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  }
+
+  .materia-filters__search {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .materia-filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .materia-filters__clear {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 419px) {
+  .materia-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .materia-filters .field:last-of-type {
+    grid-column: 1 / -1;
+  }
+}
+
+/* ==========================================================================
+   Tabla (desktop)
+   ========================================================================== */
+.materias-card {
+  padding-bottom: 8px;
+}
+
+.materias-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.materias-table th {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.materias-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.materias-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.materia-row {
+  transition: background-color var(--ease);
+}
+
+.materia-row:hover {
+  background: var(--bg-subtle);
+}
+
+.materia-row.is-saving {
+  opacity: 0.65;
+}
+
+.materias-table .col-codigo {
+  width: 88px;
+  color: var(--text-secondary);
+}
+
+.materias-table .col-anio,
+.materias-table .col-cuatrimestre {
+  width: 72px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.materias-table .col-estado {
+  width: 168px;
+}
+
+.materias-table .col-nota {
+  width: 104px;
+}
+
+.materia-row__nombre {
+  display: block;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.materia-row__requisitos {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.materia-row__periodo-mobile,
+.materia-row__nota-label {
+  display: none;
+}
+
+.col-nota {
+  position: relative;
+}
+
+.materia-row__spinner {
+  position: absolute;
+  top: 50%;
+  right: -2px;
+  margin-top: -8px;
+  color: var(--text-muted);
+}
+
+/* Select de estado con el color del badge */
+.estado-select {
+  min-height: 32px;
+  padding-left: 10px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 550;
+}
+
+.estado-select.estado--aprobada,
+.estado-select.estado--cursando,
+.estado-select.estado--pendiente {
+  background-color: var(--bg-surface);
+}
+
+.estado-select.estado--aprobada {
+  color: var(--estado-aprobada-fg);
+  background-color: var(--estado-aprobada-bg);
+  border-color: var(--estado-aprobada-border);
+}
+
+.estado-select.estado--cursando {
+  color: var(--estado-cursando-fg);
+  background-color: var(--estado-cursando-bg);
+  border-color: var(--estado-cursando-border);
+}
+
+.estado-select.estado--pendiente {
+  color: var(--estado-pendiente-fg);
+  background-color: var(--estado-pendiente-bg);
+  border-color: var(--estado-pendiente-border);
+}
+
+.estado-select option {
+  color: var(--text-primary);
+  background: var(--bg-surface);
+}
+
+.nota-input {
+  width: 72px;
+  min-height: 32px;
+  padding: 0 8px;
+  text-align: center;
+}
+
+/* Sin flechas del input numérico: la nota se escribe */
+.nota-input::-webkit-outer-spin-button,
+.nota-input::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+}
+
+.nota-input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.materias-skeleton {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 12px;
+}
+
+.materias-skeleton .skeleton {
+  height: 36px;
+}
+
+/* ==========================================================================
+   Tarjetas apiladas (< 768px): la misma tabla, sin scroll horizontal
+   ========================================================================== */
+@media (max-width: 767px) {
+  .materias-card {
+    padding-bottom: 16px;
+  }
+
+  .materias-table,
+  .materias-table tbody {
+    display: block;
+  }
+
+  .materias-table thead {
+    display: none;
+  }
+
+  .materias-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .materia-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'codigo anio cuat'
+      'nombre nombre nombre'
+      'estado estado nota';
+    align-items: center;
+    gap: 10px 8px;
+    padding: 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+  }
+
+  .materia-row:hover {
+    background: var(--bg-surface);
+  }
+
+  .materias-table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .materias-table .col-codigo,
+  .materias-table .col-anio,
+  .materias-table .col-cuatrimestre,
+  .materias-table .col-estado,
+  .materias-table .col-nota {
+    width: auto;
+  }
+
+  .materias-table .col-codigo {
+    grid-area: codigo;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-subtle);
+    font-size: 0.8125rem;
+  }
+
+  .materias-table .col-anio {
+    grid-area: anio;
+    text-align: right;
+  }
+
+  .materias-table .col-cuatrimestre {
+    grid-area: cuat;
+    text-align: right;
+  }
+
+  .materias-table .col-anio .num,
+  .materias-table .col-cuatrimestre .num {
+    display: none;
+  }
+
+  .materia-row__periodo-mobile {
+    display: inline;
+    font-size: 0.8125rem;
+  }
+
+  .materias-table .col-nombre {
+    grid-area: nombre;
+  }
+
+  .materia-row__nombre {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .materias-table .col-estado {
+    grid-area: estado;
+  }
+
+  .materias-table .col-nota {
+    grid-area: nota;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .materia-row__nota-label {
+    display: inline;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+
+  .estado-select,
+  .nota-input {
+    min-height: 44px;
+  }
+
+  .estado-select {
+    width: 100%;
+    font-size: 0.9375rem;
+  }
+
+  .nota-input {
+    width: 64px;
+  }
+
+  .col-estado .badge {
+    height: 44px;
+    padding: 0 14px;
+  }
+
+  .materia-row__spinner {
+    position: static;
+    margin: 0;
+  }
+}

@@ -1,21 +1,18 @@
-import React from 'react';
-
-const Card = ({ children, style = {}, className = '' }) => {
+const Card = ({ as = 'section', title, subtitle, actions, children, className = '', ...rest }) => {
+    const Tag = as;
     return (
-        <div
-            className={`ui-card ${className}`}
-            style={{
-                backgroundColor: '#ffffff',
-                borderRadius: '12px',
-                boxShadow: '0 4px 6px rgba(0, 0, 0, 0.05)',
-                padding: '24px',
-                marginBottom: '20px',
-                border: '1px solid #e5e7eb', // subtle border
-                ...style
-            }}
-        >
+        <Tag className={`card ${className}`.trim()} {...rest}>
+            {(title || actions) && (
+                <header className="card__header">
+                    <div>
+                        {title && <h2>{title}</h2>}
+                        {subtitle && <p className="card__subtitle">{subtitle}</p>}
+                    </div>
+                    {actions}
+                </header>
+            )}
             {children}
-        </div>
+        </Tag>
     );
 };
 

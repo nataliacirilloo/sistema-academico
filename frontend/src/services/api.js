@@ -1,22 +1,36 @@
 import axios from 'axios';
+import { clearToken, getToken } from './session';
+
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8081').replace(/\/+$/, '');
+
+export const LOGIN_EXPIRED_PATH = '/login?sesion=expirada';
 
 const api = axios.create({
-    baseURL: 'http://localhost:8080/api',
-    headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-    },
+    baseURL: `${API_URL}/api`,
+    headers: { Accept: 'application/json' },
 });
 
-api.interceptors.request.use(
-    (config) => {
-        const token = localStorage.getItem('token');
-        if (token) {
-            config.headers.Authorization = `Bearer ${token}`;
+api.interceptors.request.use((config) => {
+    const token = getToken();
+    if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+    }
+    return config;
+});
+
+// Un 401 fuera de login/registro significa token vencido o inválido: se cierra la sesión
+api.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        const esPeticionDeAuth = error.config?.url?.startsWith('/auth/');
+        if (error.response?.status === 401 && !esPeticionDeAuth) {
+            clearToken();
+            if (window.location.pathname !== '/login') {
+                window.location.assign(LOGIN_EXPIRED_PATH);
+            }
         }
-        return config;
-    },
-    (error) => Promise.reject(error)
+        return Promise.reject(error);
+    }
 );
 
 export default api;

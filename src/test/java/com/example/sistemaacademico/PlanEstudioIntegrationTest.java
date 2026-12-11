@@ -150,6 +150,34 @@ class PlanEstudioIntegrationTest {
                 .andExpect(jsonPath("$.detail").exists());
     }
 
+    @Test
+    void autenticacion_respondeCodigosQueElFrontendPuedeInterpretar() throws Exception {
+        String token = registrar("Carla");
+        String email = JsonPath.read(new String(java.util.Base64.getUrlDecoder()
+                .decode(token.split("\\.")[1])), "$.sub");
+        String nombre = JsonPath.read(new String(java.util.Base64.getUrlDecoder()
+                .decode(token.split("\\.")[1]), java.nio.charset.StandardCharsets.UTF_8), "$.nombre");
+        assertEquals("Carla", nombre);
+
+        // Sin token o con token inválido: 401
+        mockMvc.perform(get("/api/materias")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/materias").header("Authorization", "Bearer token-invalido"))
+                .andExpect(status().isUnauthorized());
+
+        // Contraseña incorrecta: 401 con mensaje
+        mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + email + "\",\"password\":\"otra-clave\"}"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.detail").value("Email o contraseña incorrectos."));
+
+        // Email repetido: 400 con mensaje
+        mockMvc.perform(post("/api/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Carla\",\"apellido\":\"Test\",\"email\":\"" + email
+                                + "\",\"password\":\"clave-de-prueba\"}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("El email ya está registrado."));
+    }
+
     // ---------------------------------------------------------------- helpers
 
     private String registrar(String nombre) throws Exception {

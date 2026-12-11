@@ -37,3 +37,4 @@ build/
 *.log
 register.json
 CLAUDE.md
+.claude/

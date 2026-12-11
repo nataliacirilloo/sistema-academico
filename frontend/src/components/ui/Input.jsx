@@ -1,40 +1,15 @@
-import React from 'react';
+import { useId } from 'react';
 
-const Input = ({ label, type = 'text', value, onChange, placeholder, required = false, style = {} }) => {
+const Input = ({ label, hint, id, className = '', ...rest }) => {
+    const generatedId = useId();
+    const inputId = id ?? generatedId;
+    const hintId = hint ? `${inputId}-hint` : undefined;
+
     return (
-        <div style={{ marginBottom: '16px', ...style }}>
-            {label && (
-                <label style={{
-                    display: 'block',
-                    marginBottom: '8px',
-                    fontSize: '0.9rem',
-                    fontWeight: '500',
-                    color: '#374151' // Gray-700
-                }}>
-                    {label}
-                </label>
-            )}
-            <input
-                type={type}
-                value={value}
-                onChange={onChange}
-                placeholder={placeholder}
-                required={required}
-                style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    borderRadius: '8px',
-                    border: '1px solid #d1d5db', // Gray-300
-                    backgroundColor: '#f9fafb', // Gray-50
-                    fontSize: '1rem',
-                    color: '#111827', // Gray-900
-                    outline: 'none',
-                    transition: 'border-color 0.2s',
-                    boxSizing: 'border-box'
-                }}
-                onFocus={(e) => e.target.style.borderColor = '#3b82f6'} // Blue-500 focus
-                onBlur={(e) => e.target.style.borderColor = '#d1d5db'}
-            />
+        <div className={`field ${className}`.trim()}>
+            {label && <label className="field__label" htmlFor={inputId}>{label}</label>}
+            <input id={inputId} className="control" aria-describedby={hintId} {...rest} />
+            {hint && <span id={hintId} className="field__hint">{hint}</span>}
         </div>
     );
 };

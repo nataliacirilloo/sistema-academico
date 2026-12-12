@@ -1,23 +1,22 @@
 import { useCallback, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { CloudUpload, RotateCcw, Share2, Upload, X } from 'lucide-react';
+import { BookOpen, CloudUpload, Plus, RotateCcw, Share2 } from 'lucide-react';
 import AppHeader from '../components/layout/AppHeader';
 import SiteFooter from '../components/layout/SiteFooter';
 import AdSlot from '../components/ads/AdSlot';
 import StatsPanel from '../components/dashboard/StatsPanel';
-import PlanUpload from '../components/dashboard/PlanUpload';
-import PlanesBaseQuickStart from '../components/dashboard/PlanesBaseQuickStart';
+import EncabezadoCarrera from '../components/dashboard/EncabezadoCarrera';
+import ImportarPlan from '../components/dashboard/ImportarPlan';
 import ShareProgressModal from '../components/dashboard/ShareProgressModal';
 import VistaPlan from '../components/dashboard/VistaPlan';
 import Banner from '../components/ui/Banner';
 import Button from '../components/ui/Button';
+import EmptyState from '../components/ui/EmptyState';
+import Modal from '../components/ui/Modal';
 import Select from '../components/ui/Select';
 import api from '../services/api';
 import { useApiQuery } from '../hooks/useApiQuery';
-import { useMigracionInvitado } from '../hooks/useMigracionInvitado';
 import { usePageMeta } from '../hooks/usePageMeta';
-import { useToast } from '../hooks/useToast';
-import { NOTA_APROBACION_POR_DEFECTO } from '../utils/correlativas';
 import './DashboardPage.css';
 
 const actualizarMateria = (materia, cambios) =>
@@ -25,7 +24,6 @@ const actualizarMateria = (materia, cambios) =>
 
 const DashboardPage = () => {
     const location = useLocation();
-    const toast = useToast();
     // null: el backend usa la carrera creada más recientemente
     const [carreraElegida, setCarreraElegida] = useState(location.state?.carreraId ?? null);
     const [mostrarImportacion, setMostrarImportacion] = useState(false);
@@ -44,7 +42,6 @@ const DashboardPage = () => {
     const listaCarreras = carreras.data ?? [];
     const sinCarreras = carreras.data !== undefined && listaCarreras.length === 0;
     const carreraActualId = carreraElegida ?? dashboard.data?.carreraId ?? null;
-    const notaMinima = dashboard.data?.notaMinimaAprobacion ?? NOTA_APROBACION_POR_DEFECTO;
     const errorDeCarga = carreras.error || dashboard.error || materias.error;
     const hayMaterias = (dashboard.data?.totalMaterias ?? 0) > 0;
 
@@ -62,23 +59,23 @@ const DashboardPage = () => {
         recargarMaterias();
     }, [recargarCarreras, recargarDashboard, recargarMaterias]);
 
-    const handleMigrado = useCallback((resultado) => {
-        handleImportado(resultado);
-        toast.success(`Guardamos tu progreso del modo invitado en ${resultado.carrera}.`);
-    }, [handleImportado, toast]);
-
-    const migracion = useMigracionInvitado(handleMigrado);
-
     return (
         <>
-            <AppHeader />
+            <AppHeader>
+                {hayMaterias && (
+                    <Button variant="secondary" icon={Share2} onClick={() => setMostrarCompartir(true)} aria-label="Compartir mi avance" title="Compartir mi avance">
+                        <span className="app-header__accion-texto">Compartir</span>
+                    </Button>
+                )}
+                {!sinCarreras && (
+                    <Button icon={Plus} onClick={() => setMostrarImportacion(true)} aria-haspopup="dialog" aria-label="Importar plan" title="Importar plan">
+                        <span className="app-header__accion-texto">Plan</span>
+                    </Button>
+                )}
+            </AppHeader>
             <main className="page">
-                <div className="page-header">
-                    <div className="page-header__titles">
-                        <p className="eyebrow">Mi carrera</p>
-                        <h1>{dashboard.data?.carrera ?? 'Progreso académico'}</h1>
-                    </div>
-                    <div className="page-header__actions">
+                {!sinCarreras && (
+                    <EncabezadoCarrera titulo={dashboard.data?.carrera ?? ''} dashboard={dashboard.data}>
                         {listaCarreras.length > 1 && (
                             <Select
                                 label="Carrera"
@@ -91,41 +88,11 @@ const DashboardPage = () => {
                                 ))}
                             </Select>
                         )}
-                        {hayMaterias && (
-                            <Button variant="secondary" icon={Share2} onClick={() => setMostrarCompartir(true)}>
-                                Compartir mi avance
-                            </Button>
-                        )}
-                        {!sinCarreras && (
-                            <Button
-                                variant={mostrarImportacion ? 'ghost' : 'secondary'}
-                                icon={mostrarImportacion ? X : Upload}
-                                onClick={() => setMostrarImportacion((v) => !v)}
-                                aria-expanded={mostrarImportacion}
-                            >
-                                {mostrarImportacion ? 'Cerrar' : 'Agregar plan'}
-                            </Button>
-                        )}
-                    </div>
-                </div>
-
-                {migracion.migrando && (
-                    <Banner tone="info" title="Guardando tu progreso del modo invitado…">
-                        <p>En unos segundos vas a ver tus materias en el panel.</p>
-                    </Banner>
-                )}
-
-                {migracion.error && (
-                    <Banner tone="error" title="No pudimos guardar tu progreso del modo invitado">
-                        <p>{migracion.error} Tu progreso sigue guardado en este navegador.</p>
-                        <Button variant="secondary" size="sm" icon={CloudUpload} onClick={migracion.reintentar} className="banner__action">
-                            Reintentar
-                        </Button>
-                    </Banner>
+                    </EncabezadoCarrera>
                 )}
 
                 {errorDeCarga && (
-                    <Banner tone="error" title="No se pudieron cargar tus datos">
+                    <Banner tone="error">
                         <p>{errorDeCarga}</p>
                         <Button
                             variant="secondary"
@@ -145,7 +112,7 @@ const DashboardPage = () => {
                 {advertencias.length > 0 && (
                     <Banner
                         tone="warning"
-                        title={`Revisá ${advertencias.length === 1 ? 'un aviso' : `${advertencias.length} avisos`} de la importación`}
+                        title={`Avisos (${advertencias.length})`}
                         onDismiss={() => setAdvertencias([])}
                     >
                         <ul>
@@ -154,16 +121,12 @@ const DashboardPage = () => {
                     </Banner>
                 )}
 
-                {(mostrarImportacion || (sinCarreras && !migracion.migrando)) && (
-                    <>
-                        <PlanesBaseQuickStart carreras={listaCarreras} onImported={handleImportado} />
-                        <PlanUpload
-                            carreras={listaCarreras}
-                            carreraActualId={carreraActualId}
-                            primerPlan={sinCarreras}
-                            onImported={handleImportado}
-                        />
-                    </>
+                {sinCarreras && (
+                    <EmptyState
+                        icon={BookOpen}
+                        title="Sin plan cargado"
+                        action={<Button icon={Plus} onClick={() => setMostrarImportacion(true)}>Importar plan</Button>}
+                    />
                 )}
 
                 {!sinCarreras && (
@@ -176,7 +139,7 @@ const DashboardPage = () => {
                         <VistaPlan
                             materias={materias.data}
                             loading={materias.loading}
-                            notaMinima={notaMinima}
+                            carreraId={carreraActualId}
                             onActualizar={actualizarMateria}
                             onChanged={recargarProgreso}
                         />
@@ -187,10 +150,23 @@ const DashboardPage = () => {
             </main>
             <SiteFooter />
 
+            <Modal
+                open={mostrarImportacion}
+                onClose={() => setMostrarImportacion(false)}
+                titulo="Importar plan"
+                ancho="lg"
+                className="import-dialog"
+            >
+                {mostrarImportacion && (
+                    <ImportarPlan carreras={listaCarreras} carreraActualId={carreraActualId} onImported={handleImportado} />
+                )}
+            </Modal>
+
             <ShareProgressModal
                 open={mostrarCompartir}
                 onClose={() => setMostrarCompartir(false)}
                 dashboard={dashboard.data}
+                materias={materias.data}
             />
         </>
     );

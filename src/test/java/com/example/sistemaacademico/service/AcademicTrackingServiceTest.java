@@ -2,7 +2,6 @@ package com.example.sistemaacademico.service;
 
 import com.example.sistemaacademico.dto.ActualizarMateriaRequest;
 import com.example.sistemaacademico.dto.DashboardResponse;
-import com.example.sistemaacademico.dto.ImportarPlanBaseRequest.ProgresoMateria;
 import com.example.sistemaacademico.entity.Carrera;
 import com.example.sistemaacademico.entity.EstadoMateria;
 import com.example.sistemaacademico.entity.Materia;
@@ -18,7 +17,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,19 +57,23 @@ class AcademicTrackingServiceTest {
     }
 
     @Test
-    void recalcularEstados_bloqueaSoloLasMateriasConCorrelativasSinAprobar() {
-        Materia base = materia(1L, EstadoMateria.PENDIENTE, null);
+    void recalcularEstados_habilitaConCorrelativasRegularesYBloqueaElResto() {
+        Materia base = materia(1L, EstadoMateria.HABILITADA, null);
         Materia aprobada = materia(2L, EstadoMateria.APROBADA, 8);
-        Materia dependeDeBase = materia(3L, EstadoMateria.PENDIENTE, null, base);
+        Materia regular = materia(6L, EstadoMateria.CURSADA_APROBADA, null);
+        Materia dependeDeBase = materia(3L, EstadoMateria.HABILITADA, null, base);
         Materia dependeDeAprobada = materia(4L, EstadoMateria.BLOQUEADA, null, aprobada);
+        Materia dependeDeRegular = materia(7L, EstadoMateria.BLOQUEADA, null, regular);
         Materia cursando = materia(5L, EstadoMateria.CURSANDO, null, base);
 
-        service.recalcularEstados(List.of(base, aprobada, dependeDeBase, dependeDeAprobada, cursando));
+        service.recalcularEstados(List.of(base, aprobada, regular, dependeDeBase, dependeDeAprobada,
+                dependeDeRegular, cursando));
 
-        assertEquals(EstadoMateria.PENDIENTE, base.getEstado());
+        assertEquals(EstadoMateria.HABILITADA, base.getEstado());
         assertEquals(EstadoMateria.APROBADA, aprobada.getEstado());
         assertEquals(EstadoMateria.BLOQUEADA, dependeDeBase.getEstado());
-        assertEquals(EstadoMateria.PENDIENTE, dependeDeAprobada.getEstado());
+        assertEquals(EstadoMateria.HABILITADA, dependeDeAprobada.getEstado());
+        assertEquals(EstadoMateria.HABILITADA, dependeDeRegular.getEstado());
         assertEquals(EstadoMateria.CURSANDO, cursando.getEstado());
     }
 
@@ -85,12 +87,40 @@ class AcademicTrackingServiceTest {
 
     @Test
     void actualizarMateria_noPermiteCursarConCorrelativasPendientes() {
-        Materia base = materia(1L, EstadoMateria.PENDIENTE, null);
+        Materia base = materia(1L, EstadoMateria.HABILITADA, null);
         Materia avanzada = materia(2L, EstadoMateria.BLOQUEADA, null, base);
         when(materiaRepository.findByIdAndCarrera_Usuario_Id(2L, USUARIO_ID)).thenReturn(Optional.of(avanzada));
 
         assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(2L,
                 new ActualizarMateriaRequest(EstadoMateria.CURSANDO)));
+    }
+
+    @Test
+    void actualizarMateria_noPermiteAprobarConCorrelativasSoloRegularizadas() {
+        Materia base = materia(1L, EstadoMateria.CURSADA_APROBADA, null);
+        Materia avanzada = materia(2L, EstadoMateria.HABILITADA, null, base);
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(2L, USUARIO_ID)).thenReturn(Optional.of(avanzada));
+
+        assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(2L,
+                new ActualizarMateriaRequest(EstadoMateria.APROBADA, 8)));
+    }
+
+    @Test
+    void actualizarMateria_rechazaNotaFueraDeAprobada() {
+        Materia materia = materia(1L, EstadoMateria.HABILITADA, null);
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(1L, USUARIO_ID)).thenReturn(Optional.of(materia));
+
+        assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(1L,
+                new ActualizarMateriaRequest(EstadoMateria.CURSADA_APROBADA, 7)));
+    }
+
+    @Test
+    void actualizarMateria_noPermiteAsignarBloqueadaAMano() {
+        Materia materia = materia(1L, EstadoMateria.HABILITADA, null);
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(1L, USUARIO_ID)).thenReturn(Optional.of(materia));
+
+        assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(1L,
+                new ActualizarMateriaRequest(EstadoMateria.BLOQUEADA)));
     }
 
     @Test
@@ -112,6 +142,23 @@ class AcademicTrackingServiceTest {
 
         assertEquals(EstadoMateria.CURSANDO, materia.getEstado());
         assertNull(materia.getNota());
+        assertNull(materia.getFechaAprobacion());
+    }
+
+    @Test
+    void actualizarMateria_alAprobarRegistraLaFechaSinPisarLaAnterior() {
+        Materia nueva = materia(1L, EstadoMateria.CURSANDO, null);
+        Materia previa = materia(2L, EstadoMateria.APROBADA, 7);
+        previa.setFechaAprobacion(java.time.LocalDate.of(2024, 7, 10));
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(1L, USUARIO_ID)).thenReturn(Optional.of(nueva));
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(2L, USUARIO_ID)).thenReturn(Optional.of(previa));
+        when(materiaRepository.findByCarreraId(CARRERA_ID)).thenReturn(List.of(nueva, previa));
+
+        service.actualizarMateria(1L, new ActualizarMateriaRequest(EstadoMateria.APROBADA, 8));
+        service.actualizarMateria(2L, new ActualizarMateriaRequest(EstadoMateria.APROBADA, 9));
+
+        assertEquals(java.time.LocalDate.now(), nueva.getFechaAprobacion());
+        assertEquals(java.time.LocalDate.of(2024, 7, 10), previa.getFechaAprobacion());
     }
 
     @Test
@@ -119,7 +166,7 @@ class AcademicTrackingServiceTest {
         List<Materia> materias = List.of(
                 materia(1L, EstadoMateria.APROBADA, 8),
                 materia(2L, EstadoMateria.APROBADA, 6),
-                materia(3L, EstadoMateria.PENDIENTE, 2),
+                materia(3L, EstadoMateria.HABILITADA, null),
                 materia(4L, EstadoMateria.BLOQUEADA, null));
         when(carreraRepository.findFirstByUsuarioIdOrderByIdDesc(USUARIO_ID)).thenReturn(Optional.of(carrera));
         when(materiaRepository.findByCarreraId(CARRERA_ID)).thenReturn(materias);
@@ -129,8 +176,8 @@ class AcademicTrackingServiceTest {
         assertEquals(4, dashboard.getTotalMaterias());
         assertEquals(50.0, dashboard.getPorcentajeAvance());
         assertEquals(7.0, dashboard.getPromedioSinAplazos());
-        assertEquals(5.33, dashboard.getPromedioConAplazos());
-        assertEquals(1, dashboard.getCantidadAplazos());
+        assertEquals(7.0, dashboard.getPromedioConAplazos());
+        assertEquals(0, dashboard.getCantidadAplazos());
         assertEquals(2L, dashboard.getMateriasPorEstado().get(EstadoMateria.APROBADA));
         assertEquals(0L, dashboard.getMateriasPorEstado().get(EstadoMateria.CURSANDO));
         assertEquals("Sistemas", dashboard.getCarrera());
@@ -147,41 +194,6 @@ class AcademicTrackingServiceTest {
         assertEquals(0.0, dashboard.getPorcentajeAvance());
         assertNull(dashboard.getPromedioSinAplazos());
         assertNull(dashboard.getCarrera());
-    }
-
-    @Test
-    void aplicarProgreso_descartaLoIncoherenteSinTocarLoQueNoVino() {
-        Materia base = materia(1L, EstadoMateria.PENDIENTE, null);
-        Materia dependiente = materia(2L, EstadoMateria.BLOQUEADA, null, base);
-        Materia nieta = materia(3L, EstadoMateria.BLOQUEADA, null, dependiente);
-        Materia previa = materia(4L, EstadoMateria.APROBADA, 9, base); // ya cargada en la cuenta
-        Map<String, Materia> porCodigo = Map.of("1", base, "2", dependiente, "3", nieta, "4", previa);
-
-        List<String> advertencias = service.aplicarProgreso(porCodigo, List.of(
-                new ProgresoMateria("1", EstadoMateria.CURSANDO, 2),      // aplazo mientras la cursa
-                new ProgresoMateria("2", EstadoMateria.APROBADA, 8),      // sin la correlativa aprobada
-                new ProgresoMateria("3", EstadoMateria.CURSANDO, null),   // depende de la anterior
-                new ProgresoMateria("9", EstadoMateria.APROBADA, 7)));    // no existe en el plan
-
-        assertEquals(EstadoMateria.CURSANDO, base.getEstado());
-        assertEquals(2, base.getNota());
-        assertEquals(EstadoMateria.PENDIENTE, dependiente.getEstado());
-        assertNull(dependiente.getNota());
-        assertEquals(EstadoMateria.PENDIENTE, nieta.getEstado());
-        assertEquals(EstadoMateria.APROBADA, previa.getEstado());
-        assertEquals(3, advertencias.size());
-    }
-
-    @Test
-    void aplicarProgreso_descartaNotaQueNoCoincideConElEstado() {
-        Materia materia = materia(1L, EstadoMateria.PENDIENTE, null);
-
-        List<String> advertencias = service.aplicarProgreso(Map.of("1", materia),
-                List.of(new ProgresoMateria("1", EstadoMateria.APROBADA, 3)));
-
-        assertEquals(EstadoMateria.APROBADA, materia.getEstado());
-        assertNull(materia.getNota());
-        assertEquals(1, advertencias.size());
     }
 
     private Materia materia(long id, EstadoMateria estado, Integer nota, Materia... correlativas) {

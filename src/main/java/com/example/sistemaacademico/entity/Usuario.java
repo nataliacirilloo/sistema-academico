@@ -16,8 +16,16 @@ public class Usuario {
     @Column(unique = true, nullable = false)
     private String email;
 
-    @Column(nullable = false)
+    // Null en las cuentas creadas con Google
     private String password;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 16)
+    private AuthProvider authProvider = AuthProvider.LOCAL;
+
+    // Identificador estable de la cuenta de Google ("sub" del ID token)
+    @Column(unique = true, length = 64)
+    private String googleSub;
 
     private String nombre;
     private String apellido;

@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
@@ -21,6 +22,7 @@ public class MateriaResponse {
     private Integer creditos;
     private EstadoMateria estado;
     private Integer nota;
+    private LocalDate fechaAprobacion;
     private boolean esCursable;
     // Códigos de las correlativas: permiten calcular qué materias destraba cada una
     private List<String> correlativas;

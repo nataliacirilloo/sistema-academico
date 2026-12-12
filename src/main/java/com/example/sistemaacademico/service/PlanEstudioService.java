@@ -1,8 +1,6 @@
 package com.example.sistemaacademico.service;
 
 import com.example.sistemaacademico.dto.ImportacionPlanResponse;
-import com.example.sistemaacademico.dto.ImportarPlanBaseRequest;
-import com.example.sistemaacademico.dto.ImportarPlanBaseRequest.ProgresoMateria;
 import com.example.sistemaacademico.dto.MateriaPlanBase;
 import com.example.sistemaacademico.dto.PlanBase;
 import com.example.sistemaacademico.entity.Carrera;
@@ -58,7 +56,7 @@ public class PlanEstudioService {
     private final CarreraRepository carreraRepository;
     private final CurrentUserService currentUserService;
     private final AcademicTrackingService academicTrackingService;
-    private final PlanBaseCatalogo planBaseCatalogo;
+    private final CatalogoPlanes catalogoPlanes;
 
     private record FilaPlan(int numero, int anio, int cuatrimestre, String codigo, String nombre,
                             List<String> correlativas) {
@@ -76,16 +74,15 @@ public class PlanEstudioService {
 
         Usuario usuario = currentUserService.getCurrentUser();
         Carrera carrera = obtenerOCrearCarrera(usuario, nombreCarrera);
-        return sincronizarMaterias(carrera, filas, List.of());
+        return sincronizarMaterias(carrera, filas);
     }
 
     /**
-     * Copia un plan precargado a la cuenta del usuario (o lo actualiza si ya lo tenía) y
-     * aplica el progreso opcional que cargó como invitado.
+     * Copia un plan precargado a la cuenta del usuario (o lo actualiza si ya lo tenía).
      */
     @Transactional
-    public ImportacionPlanResponse importarPlanBase(String slug, ImportarPlanBaseRequest request) {
-        PlanBase plan = planBaseCatalogo.obtener(slug);
+    public ImportacionPlanResponse importarPlanBase(String slug) {
+        PlanBase plan = catalogoPlanes.obtener(slug);
         List<FilaPlan> filas = new ArrayList<>();
         for (int i = 0; i < plan.materias().size(); i++) {
             MateriaPlanBase materia = plan.materias().get(i);
@@ -95,8 +92,7 @@ public class PlanEstudioService {
 
         Usuario usuario = currentUserService.getCurrentUser();
         Carrera carrera = obtenerOCrearCarrera(usuario, plan.nombreCarrera());
-        List<ProgresoMateria> progreso = request == null ? List.of() : request.progreso();
-        return sincronizarMaterias(carrera, filas, progreso);
+        return sincronizarMaterias(carrera, filas);
     }
 
     // ---------------------------------------------------------------- lectura del Excel
@@ -215,8 +211,7 @@ public class PlanEstudioService {
         return carreraRepository.save(carrera);
     }
 
-    private ImportacionPlanResponse sincronizarMaterias(Carrera carrera, List<FilaPlan> filas,
-                                                        List<ProgresoMateria> progreso) {
+    private ImportacionPlanResponse sincronizarMaterias(Carrera carrera, List<FilaPlan> filas) {
         // Las materias heredadas sin código no se pueden emparejar con el archivo: se reemplazan
         Map<String, Materia> existentes = new LinkedHashMap<>();
         List<Materia> eliminadas = new ArrayList<>();
@@ -238,7 +233,7 @@ public class PlanEstudioService {
                 materia.setCarrera(carrera);
                 materia.setCodigo(fila.codigo());
                 materia.setCreditos(CREDITOS_POR_DEFECTO);
-                materia.setEstado(EstadoMateria.PENDIENTE);
+                materia.setEstado(EstadoMateria.HABILITADA);
                 creadas++;
             }
             materia.setNombre(fila.nombre());
@@ -269,7 +264,6 @@ public class PlanEstudioService {
         materiaRepository.saveAll(porCodigo.values());
         materiaRepository.deleteAll(eliminadas);
 
-        advertencias.addAll(academicTrackingService.aplicarProgreso(porCodigo, progreso));
         academicTrackingService.recalcularEstados(new ArrayList<>(porCodigo.values()));
 
         return ImportacionPlanResponse.builder()

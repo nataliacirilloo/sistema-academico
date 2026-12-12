@@ -22,17 +22,6 @@
   border-radius: var(--radius-lg);
 }
 
-.auth-card__header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 24px;
-}
-
-.auth-card__header p {
-  font-size: 0.875rem;
-}
-
 .auth-form {
   display: flex;
   flex-direction: column;
@@ -67,4 +56,32 @@
 .auth-panel > .brand,
 .auth-panel > .brand:hover {
   text-decoration: none;
+}
+
+/* Divisor "o" entre el formulario y el botón de Google */
+.auth-divisor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.auth-divisor::before,
+.auth-divisor::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.auth-google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.auth-card .banner + .auth-google {
+  margin-top: 12px;
 }

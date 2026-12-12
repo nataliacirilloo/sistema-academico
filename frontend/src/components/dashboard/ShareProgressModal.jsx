@@ -1,9 +1,16 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { Download, Share2, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Download, Share2 } from 'lucide-react';
 import Button from '../ui/Button';
+import Modal from '../ui/Modal';
 import { useToast } from '../../hooks/useToast';
-import { urlDelSitio } from '../../constants/sitio';
 import { cargarFuentes, dibujarTarjeta } from '../../utils/tarjetaAvance';
+import {
+    MODOS,
+    TODOS_LOS_ANIOS,
+    aprobadasDe,
+    aprobadasDelAnio,
+    seleccionarParaTarjeta,
+} from '../../utils/seleccionTarjeta';
 import './ShareProgressModal.css';
 
 const mesYAnio = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeric' });
@@ -11,7 +18,7 @@ const mesYAnio = new Intl.DateTimeFormat('es-AR', { month: 'long', year: 'numeri
 function nombreArchivo(carrera) {
     const base = (carrera || 'mi-carrera')
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/^-|-$/g, '');
@@ -24,26 +31,38 @@ function aBlob(canvas) {
     });
 }
 
-/**
- * Vista previa y descarga de la tarjeta de avance en formato historia (9:16).
- * Usa <dialog> nativo: foco atrapado, Escape para cerrar y fondo inerte sin dependencias.
- */
-const ShareProgressModal = ({ open, onClose, dashboard }) => {
-    const dialogRef = useRef(null);
+/** Vista previa y descarga de la tarjeta de avance en formato historia (9:16). */
+const ShareProgressModal = ({ open, onClose, dashboard, materias = [] }) => {
     const canvasRef = useRef(null);
     const toast = useToast();
-    const tituloId = useId();
     const tienePromedio = dashboard?.promedioSinAplazos != null;
-    const [mostrarPromedio, setMostrarPromedio] = useState(true);
+    const [mostrarPromedio, setMostrarPromedio] = useState(false);
+    const [mostrarNotas, setMostrarNotas] = useState(false);
+    const anioCalendario = new Date().getFullYear();
+    const [modo, setModo] = useState(MODOS.ANIO_ACTUAL);
+    const [anioPlan, setAnioPlan] = useState(TODOS_LOS_ANIOS);
+    // null: todavía sin tocar, arranca con las mismas que "Este año"
+    const [elegidasPropias, setElegidasPropias] = useState(null);
+
+    const aprobadas = useMemo(() => aprobadasDe(materias), [materias]);
+    const aniosPlan = useMemo(() => [...new Set(aprobadas.map((m) => m.anio))], [aprobadas]);
+    const elegidas = useMemo(
+        () => elegidasPropias ?? new Set(aprobadasDelAnio(aprobadas, anioCalendario).materias.map((m) => m.id)),
+        [elegidasPropias, aprobadas, anioCalendario],
+    );
+    const { materias: enTarjeta, periodo } = useMemo(
+        () => seleccionarParaTarjeta({ aprobadas, modo, anioCalendario, anioPlan, elegidas }),
+        [aprobadas, modo, anioCalendario, anioPlan, elegidas],
+    );
+
+    const alternarMateria = (id) => {
+        const siguiente = new Set(elegidas);
+        if (siguiente.has(id)) siguiente.delete(id);
+        else siguiente.add(id);
+        setElegidasPropias(siguiente);
+    };
     const [procesando, setProcesando] = useState(false);
     const puedeCompartir = typeof navigator !== 'undefined' && typeof navigator.canShare === 'function';
-
-    useEffect(() => {
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-        if (open && !dialog.open) dialog.showModal();
-        if (!open && dialog.open) dialog.close();
-    }, [open]);
 
     useEffect(() => {
         if (!open || !dashboard) return undefined;
@@ -52,19 +71,23 @@ const ShareProgressModal = ({ open, onClose, dashboard }) => {
             if (!vigente || !canvasRef.current) return;
             dibujarTarjeta(canvasRef.current, {
                 carrera: dashboard.carrera,
+                periodo,
+                aprobadas: enTarjeta.map((m) => ({
+                    nombre: m.nombre,
+                    anio: m.anio,
+                    nota: mostrarNotas ? m.nota : null,
+                })),
                 porcentajeAvance: dashboard.porcentajeAvance,
                 materiasAprobadas: dashboard.materiasAprobadas,
                 totalMaterias: dashboard.totalMaterias,
-                materiasPorEstado: dashboard.materiasPorEstado,
                 promedio: mostrarPromedio ? dashboard.promedioSinAplazos : null,
-                sitio: urlDelSitio(),
                 fecha: mesYAnio.format(new Date()),
             });
         });
         return () => {
             vigente = false;
         };
-    }, [open, dashboard, mostrarPromedio]);
+    }, [open, dashboard, mostrarPromedio, mostrarNotas, periodo, enTarjeta]);
 
     const descargar = async () => {
         setProcesando(true);
@@ -102,35 +125,82 @@ const ShareProgressModal = ({ open, onClose, dashboard }) => {
     };
 
     return (
-        <dialog
-            ref={dialogRef}
-            className="share-dialog"
-            aria-labelledby={tituloId}
+        <Modal
+            open={open}
             onClose={onClose}
-            onClick={(e) => {
-                if (e.target === dialogRef.current) onClose();
-            }}
+            titulo="Compartir avance"
+            className="share-dialog"
+            pie={(
+                <>
+                    {puedeCompartir && (
+                        <Button variant="secondary" icon={Share2} onClick={compartir} disabled={procesando}>
+                            Compartir
+                        </Button>
+                    )}
+                    <Button icon={Download} onClick={descargar} loading={procesando}>
+                        Descargar
+                    </Button>
+                </>
+            )}
         >
-            <div className="share-dialog__panel">
-                <header className="share-dialog__header">
-                    <div>
-                        <h2 id={tituloId}>Compartir mi avance</h2>
-                        <p className="card__subtitle">Imagen vertical de 1080 × 1920 para historias de Instagram o WhatsApp.</p>
-                    </div>
-                    <button type="button" className="btn btn--ghost btn--sm btn--icon" onClick={onClose} aria-label="Cerrar">
-                        <X size={18} aria-hidden="true" />
-                    </button>
-                </header>
+            <div className="share-dialog__preview">
+                <canvas
+                    ref={canvasRef}
+                    className="share-dialog__canvas"
+                    role="img"
+                    aria-label={`Vista previa: ${dashboard?.carrera ?? ''}, ${enTarjeta.length} aprobadas (${periodo}), ${dashboard?.porcentajeAvance ?? 0}% completado`}
+                />
+            </div>
 
-                <div className="share-dialog__preview">
-                    <canvas
-                        ref={canvasRef}
-                        className="share-dialog__canvas"
-                        role="img"
-                        aria-label={`Vista previa: ${dashboard?.carrera ?? ''}, ${dashboard?.porcentajeAvance ?? 0}% completado`}
-                    />
+            <div className="segmented share-dialog__modos" role="radiogroup" aria-label="Qué materias mostrar">
+                {[
+                    { id: MODOS.ANIO_ACTUAL, label: `Este año (${anioCalendario})` },
+                    { id: MODOS.ANIO_PLAN, label: 'Por año del plan' },
+                    { id: MODOS.ELEGIR, label: 'Elegir materias' },
+                ].map(({ id, label }) => (
+                    <label key={id} className={`segmented__option ${modo === id ? 'is-active' : ''}`}>
+                        <input type="radio" name="modo-tarjeta" value={id} checked={modo === id} onChange={() => setModo(id)} />
+                        {label}
+                    </label>
+                ))}
+            </div>
+
+            {modo === MODOS.ANIO_PLAN && (
+                <div className="share-dialog__anios" role="group" aria-label="Año del plan">
+                    {[TODOS_LOS_ANIOS, ...aniosPlan].map((a) => (
+                        <button
+                            key={a}
+                            type="button"
+                            className={`anio-pill ${anioPlan === a ? 'is-active' : ''}`}
+                            aria-pressed={anioPlan === a}
+                            onClick={() => setAnioPlan(a)}
+                        >
+                            {a === TODOS_LOS_ANIOS ? 'Todos' : `${a}°`}
+                        </button>
+                    ))}
                 </div>
+            )}
 
+            {modo === MODOS.ELEGIR && (
+                <ul className="share-dialog__elegir" aria-label="Materias aprobadas">
+                    {aprobadas.map((m) => (
+                        <li key={m.id}>
+                            <label>
+                                <input type="checkbox" checked={elegidas.has(m.id)} onChange={() => alternarMateria(m.id)} />
+                                <span className="share-dialog__elegir-nombre">{m.nombre}</span>
+                                {m.nota != null && <span className="share-dialog__elegir-nota num">{m.nota}</span>}
+                                <span className="share-dialog__elegir-anio num">{m.anio}°</span>
+                            </label>
+                        </li>
+                    ))}
+                </ul>
+            )}
+
+            <div className="share-dialog__toggles">
+                <label className="share-dialog__toggle">
+                    <input type="checkbox" checked={mostrarNotas} onChange={(e) => setMostrarNotas(e.target.checked)} />
+                    <span>Mostrar notas</span>
+                </label>
                 <label className={`share-dialog__toggle ${tienePromedio ? '' : 'is-disabled'}`}>
                     <input
                         type="checkbox"
@@ -138,24 +208,10 @@ const ShareProgressModal = ({ open, onClose, dashboard }) => {
                         disabled={!tienePromedio}
                         onChange={(e) => setMostrarPromedio(e.target.checked)}
                     />
-                    <span>
-                        Mostrar mi promedio
-                        {!tienePromedio && <span className="text-muted"> (todavía no cargaste notas)</span>}
-                    </span>
+                    <span>Mostrar promedio</span>
                 </label>
-
-                <footer className="share-dialog__acciones">
-                    {puedeCompartir && (
-                        <Button variant="secondary" icon={Share2} onClick={compartir} disabled={procesando}>
-                            Compartir
-                        </Button>
-                    )}
-                    <Button icon={Download} onClick={descargar} loading={procesando}>
-                        Descargar PNG
-                    </Button>
-                </footer>
             </div>
-        </dialog>
+        </Modal>
     );
 };
 

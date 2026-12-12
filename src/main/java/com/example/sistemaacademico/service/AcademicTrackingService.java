@@ -3,7 +3,6 @@ package com.example.sistemaacademico.service;
 import com.example.sistemaacademico.dto.ActualizarMateriaRequest;
 import com.example.sistemaacademico.dto.CarreraResponse;
 import com.example.sistemaacademico.dto.DashboardResponse;
-import com.example.sistemaacademico.dto.ImportarPlanBaseRequest.ProgresoMateria;
 import com.example.sistemaacademico.dto.MateriaResponse;
 import com.example.sistemaacademico.entity.Carrera;
 import com.example.sistemaacademico.entity.EstadoMateria;
@@ -17,15 +16,14 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
+import java.util.function.Predicate;
 
 @Service
 @Transactional
@@ -110,7 +108,7 @@ public class AcademicTrackingService {
                 .totalMaterias(materias.size())
                 .materiasAprobadas(aprobadas)
                 .materiasCursadas(porEstado.get(EstadoMateria.CURSANDO))
-                .materiasPendientes(porEstado.get(EstadoMateria.PENDIENTE))
+                .materiasPendientes(porEstado.get(EstadoMateria.HABILITADA))
                 .materiasBloqueadas(porEstado.get(EstadoMateria.BLOQUEADA))
                 .materiasPorEstado(porEstado)
                 .porcentajeAvance(materias.isEmpty() ? 0 : redondear(aprobadas * 100.0 / materias.size()))
@@ -129,9 +127,14 @@ public class AcademicTrackingService {
 
         validarTransicion(materia, nuevoEstado);
         Integer nuevaNota = resolverNota(materia, request, nuevoEstado);
+        // Elegir HABILITADA suelta el estado manual: el motor decide si queda habilitada o bloqueada
+        if (nuevoEstado == EstadoMateria.HABILITADA) {
+            nuevoEstado = correlativasRegulares(materia) ? EstadoMateria.HABILITADA : EstadoMateria.BLOQUEADA;
+        }
 
         materia.setEstado(nuevoEstado);
         materia.setNota(nuevaNota);
+        materia.setFechaAprobacion(resolverFechaAprobacion(materia, nuevoEstado));
         recalcularEstados(materiaRepository.findByCarreraId(materia.getCarrera().getId()));
 
         return toResponse(materia);
@@ -150,127 +153,85 @@ public class AcademicTrackingService {
     }
 
     /**
-     * Motor de correlativas: las materias que no están aprobadas ni en curso quedan
-     * PENDIENTE si todas sus correlativas están aprobadas y BLOQUEADA si no.
-     * Una sola pasada alcanza porque el cálculo nunca produce nuevas APROBADAS.
+     * Motor de correlativas: las materias sin estado elegido por el alumno quedan HABILITADA
+     * si todas sus correlativas están regularizadas o aprobadas, y BLOQUEADA si no.
+     * Una sola pasada alcanza porque el cálculo nunca produce estados regulares nuevos.
      */
     public void recalcularEstados(List<Materia> materias) {
         for (Materia materia : materias) {
-            if (materia.getEstado() == EstadoMateria.APROBADA || materia.getEstado() == EstadoMateria.CURSANDO) {
+            if (materia.getEstado() != null && !EstadoMateria.CALCULADOS.contains(materia.getEstado())) {
                 continue;
             }
-            materia.setEstado(correlativasAprobadas(materia) ? EstadoMateria.PENDIENTE : EstadoMateria.BLOQUEADA);
+            materia.setEstado(correlativasRegulares(materia) ? EstadoMateria.HABILITADA : EstadoMateria.BLOQUEADA);
         }
-    }
-
-    /**
-     * Aplica el progreso cargado fuera de la cuenta (modo invitado) a las materias de un plan.
-     * Las entradas incoherentes no cortan la importación: se descartan y se informan como
-     * advertencias. Solo se revisan las materias que trae el progreso, para no alterar lo que
-     * la persona ya tenía cargado en su cuenta.
-     */
-    public List<String> aplicarProgreso(Map<String, Materia> porCodigo, List<ProgresoMateria> progreso) {
-        List<String> advertencias = new ArrayList<>();
-        Set<Materia> tocadas = new LinkedHashSet<>();
-        for (ProgresoMateria item : progreso) {
-            Materia materia = porCodigo.get(item.codigo());
-            if (materia == null) {
-                advertencias.add("Se ignoró el progreso de la materia " + item.codigo() + " porque no está en el plan.");
-                continue;
-            }
-            if (item.estado() == EstadoMateria.BLOQUEADA) {
-                continue; // lo calcula el sistema
-            }
-            Integer nota = item.nota();
-            if (nota != null && (nota >= notaMinimaAprobacion) != (item.estado() == EstadoMateria.APROBADA)) {
-                advertencias.add("Se descartó la nota " + nota + " de " + materia.getNombre()
-                        + " porque no coincide con su estado.");
-                nota = null;
-            }
-            materia.setEstado(item.estado());
-            materia.setNota(nota);
-            tocadas.add(materia);
-        }
-
-        // Lo que avanza sin las correlativas aprobadas vuelve a pendiente. Se repite porque
-        // revertir una aprobada puede dejar sin correlativas a otra que dependía de ella.
-        boolean huboCambios = true;
-        while (huboCambios) {
-            huboCambios = false;
-            for (Materia materia : tocadas) {
-                boolean avanza = materia.getEstado() == EstadoMateria.APROBADA
-                        || materia.getEstado() == EstadoMateria.CURSANDO;
-                if (avanza && !correlativasAprobadas(materia)) {
-                    advertencias.add(materia.getNombre() + " no se marcó como " + materia.getEstado().name().toLowerCase()
-                            + " porque le faltan correlativas aprobadas.");
-                    materia.setEstado(EstadoMateria.PENDIENTE);
-                    if (materia.getNota() != null && materia.getNota() >= notaMinimaAprobacion) {
-                        materia.setNota(null);
-                    }
-                    huboCambios = true;
-                }
-            }
-        }
-        return advertencias;
     }
 
     // ---------------------------------------------------------------- reglas
 
     private void validarTransicion(Materia materia, EstadoMateria nuevoEstado) {
-        EstadoMateria estadoActual = materia.getEstado();
-        if (nuevoEstado == estadoActual) {
+        if (nuevoEstado == materia.getEstado()) {
             return;
         }
         if (nuevoEstado == EstadoMateria.BLOQUEADA) {
             throw new BusinessRuleException("El estado BLOQUEADA lo asigna el sistema según las correlativas.");
         }
-        boolean avanza = nuevoEstado == EstadoMateria.CURSANDO || nuevoEstado == EstadoMateria.APROBADA;
-        if (avanza && !correlativasAprobadas(materia)) {
+        if (nuevoEstado == EstadoMateria.APROBADA && !correlativasAprobadas(materia)) {
+            throw new BusinessRuleException("No se puede aprobar " + materia.getNombre() + ": faltan aprobar "
+                    + String.join(", ", nombres(materia, c -> c.getEstado() != EstadoMateria.APROBADA)) + ".");
+        }
+        if (EstadoMateria.REQUIEREN_REGULARES.contains(nuevoEstado) && !correlativasRegulares(materia)) {
             throw new BusinessRuleException("No se puede pasar " + materia.getNombre() + " a " + nuevoEstado
-                    + ": faltan aprobar " + String.join(", ", correlativasFaltantes(materia)) + ".");
+                    + ": faltan regularizar " + String.join(", ", correlativasFaltantes(materia)) + ".");
         }
     }
 
     /**
-     * Decide la nota resultante. Una nota informada que contradice el estado se rechaza;
-     * una nota anterior que deja de ser coherente con el nuevo estado se descarta.
+     * La nota solo existe en una materia APROBADA y tiene que ser de aprobación.
+     * Informar una nota con otro estado es un error; al dejar de estar aprobada, la nota se borra.
      */
     private Integer resolverNota(Materia materia, ActualizarMateriaRequest request, EstadoMateria nuevoEstado) {
         boolean informada = request.isNotaInformada();
+        if (nuevoEstado != EstadoMateria.APROBADA) {
+            if (informada && request.getNota() != null) {
+                throw new BusinessRuleException("La nota solo se puede cargar en una materia APROBADA.");
+            }
+            return null;
+        }
         Integer nota = informada ? request.getNota() : materia.getNota();
-        if (nota == null) {
-            return null;
-        }
-
-        boolean aprobatoria = nota >= notaMinimaAprobacion;
-        boolean aprobada = nuevoEstado == EstadoMateria.APROBADA;
-        if (aprobada == aprobatoria) {
-            return nota;
-        }
-        if (!informada) {
-            return null;
-        }
-        if (aprobada) {
+        if (nota != null && nota < notaMinimaAprobacion) {
             throw new BusinessRuleException("Con " + nota + " la materia no queda aprobada (la mínima es "
-                    + notaMinimaAprobacion + "). Registrala como aplazo sin marcarla APROBADA.");
+                    + notaMinimaAprobacion + ").");
         }
-        throw new BusinessRuleException("Una nota de " + notaMinimaAprobacion
-                + " o más solo puede cargarse en una materia APROBADA.");
+        return nota;
+    }
+
+    /** Se fija al aprobar (si no tenía) y se borra cuando la materia deja de estar aprobada. */
+    private static LocalDate resolverFechaAprobacion(Materia materia, EstadoMateria nuevoEstado) {
+        if (nuevoEstado != EstadoMateria.APROBADA) {
+            return null;
+        }
+        return materia.getFechaAprobacion() != null ? materia.getFechaAprobacion() : LocalDate.now();
     }
 
     private boolean correlativasAprobadas(Materia materia) {
         return materia.getCorrelativas().stream().allMatch(c -> c.getEstado() == EstadoMateria.APROBADA);
     }
 
+    private boolean correlativasRegulares(Materia materia) {
+        return materia.getCorrelativas().stream().allMatch(c -> c.getEstado() != null && c.getEstado().esRegular());
+    }
+
+    /** Correlativas que todavía no están regularizadas ni aprobadas. */
     private List<String> correlativasFaltantes(Materia materia) {
-        return materia.getCorrelativas().stream()
-                .filter(c -> c.getEstado() != EstadoMateria.APROBADA)
-                .map(Materia::getNombre)
-                .toList();
+        return nombres(materia, c -> c.getEstado() == null || !c.getEstado().esRegular());
+    }
+
+    private static List<String> nombres(Materia materia, Predicate<Materia> filtro) {
+        return materia.getCorrelativas().stream().filter(filtro).map(Materia::getNombre).toList();
     }
 
     private boolean esCursable(Materia materia) {
-        return materia.getEstado() == EstadoMateria.PENDIENTE && correlativasAprobadas(materia);
+        return materia.getEstado() == EstadoMateria.HABILITADA;
     }
 
     // ---------------------------------------------------------------- soporte
@@ -299,6 +260,7 @@ public class AcademicTrackingService {
                 .creditos(materia.getCreditos())
                 .estado(materia.getEstado())
                 .nota(materia.getNota())
+                .fechaAprobacion(materia.getFechaAprobacion())
                 .esCursable(esCursable(materia))
                 .correlativas(materia.getCorrelativas().stream().map(Materia::getCodigo).toList())
                 .correlativasFaltantes(correlativasFaltantes(materia))

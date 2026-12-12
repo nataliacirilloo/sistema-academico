@@ -35,8 +35,8 @@ export const PrivacidadPage = () => (
             <h2>Qué datos guardamos</h2>
             <ul>
                 <li>Al crear una cuenta: nombre, apellido, email y contraseña. La contraseña se guarda cifrada con un algoritmo de hash y nadie puede leerla.</li>
+                <li>Si ingresás con Google: tu nombre, apellido, email y el identificador de tu cuenta de Google. No recibimos tu contraseña de Google.</li>
                 <li>Tu información académica: las carreras y planes que cargás, el estado de cada materia y tus notas.</li>
-                <li>En el modo invitado, el progreso se guarda solo en el almacenamiento local de tu navegador y no llega a nuestros servidores hasta que decidís guardarlo en una cuenta.</li>
             </ul>
         </section>
         <section>
@@ -49,8 +49,21 @@ export const PrivacidadPage = () => (
         <section>
             <h2>Almacenamiento local y cookies</h2>
             <p>
-                El sitio guarda en tu navegador el token de sesión y, si usás el modo invitado, tu progreso de prueba.
+                El sitio guarda en tu navegador el token de sesión.
                 Podés borrarlos en cualquier momento cerrando sesión o limpiando los datos del sitio en tu navegador.
+            </p>
+        </section>
+        <section>
+            <h2>Búsqueda de planes con IA</h2>
+            <p>
+                Si usás el buscador con IA, el nombre de la universidad y de la carrera, o el PDF del plan que subas, se
+                envían a la API de Gemini de Google para encontrar y leer el plan de estudios. No se envían tu nombre, tu
+                email ni tus notas. Subí solo el plan público de tu carrera, nunca documentos con datos personales. Google
+                trata esa información según{' '}
+                <a href="https://ai.google.dev/gemini-api/terms" target="_blank" rel="noopener noreferrer">
+                    sus términos de la API de Gemini
+                </a>
+                . El plan que se obtiene queda disponible para otros estudiantes en el catálogo, sin datos de quién lo buscó.
             </p>
         </section>
         <section>
@@ -97,8 +110,9 @@ export const TerminosPage = () => (
         <section>
             <h2>Planes de estudio</h2>
             <p>
-                Los planes precargados se basan en la información pública de cada universidad e indican su fuente.
-                Pueden tener diferencias con el plan vigente para tu cohorte: ante cualquier duda, vale lo que indique
+                Los planes verificados se basan en la información pública de cada universidad e indican su fuente. Los
+                generados con IA se obtienen de forma automática, se marcan como tales y pueden tener errores. En todos los
+                casos puede haber diferencias con el plan vigente para tu cohorte: ante cualquier duda, vale lo que indique
                 tu facultad. Las correlativas, promedios y porcentajes que calcula el sitio son orientativos.
             </p>
         </section>

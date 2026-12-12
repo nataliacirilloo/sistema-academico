@@ -79,7 +79,7 @@ class PlanEstudioIntegrationTest {
 
         // Correlativas evaluadas desde la importación
         String materias = contenido(get("/api/materias"), ana);
-        assertEstado(materias, "01", "PENDIENTE");
+        assertEstado(materias, "01", "HABILITADA");
         assertEstado(materias, "03", "BLOQUEADA");
         assertEstado(materias, "04", "BLOQUEADA");
         long mat1 = idDe(materias, "01");
@@ -92,20 +92,20 @@ class PlanEstudioIntegrationTest {
         mockMvc.perform(delete("/api/materias/" + mat1).header("Authorization", "Bearer " + beto))
                 .andExpect(status().isNotFound());
 
-        // Notas: rango, coherencia con el estado y aplazos
+        // Notas: rango y solo en materias aprobadas
         actualizar(ana, mat1, "{\"estado\":\"APROBADA\",\"nota\":11}").andExpect(status().isBadRequest());
         actualizar(ana, mat1, "{\"estado\":\"APROBADA\",\"nota\":7.5}").andExpect(status().isBadRequest());
         actualizar(ana, mat1, "{\"estado\":\"APROBADA\",\"nota\":2}").andExpect(status().isBadRequest());
         actualizar(ana, mat1, "{\"estado\":\"BLOQUEADA\"}").andExpect(status().isBadRequest());
-        actualizar(ana, prog1, "{\"nota\":2}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("PENDIENTE"));
+        actualizar(ana, prog1, "{\"nota\":2}").andExpect(status().isBadRequest());
+        actualizar(ana, prog1, "{\"estado\":\"CURSADA_APROBADA\",\"nota\":7}").andExpect(status().isBadRequest());
         mockMvc.perform(put("/api/materias/" + mat1 + "/estado").header("Authorization", "Bearer " + ana)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"APROBADA\",\"nota\":8}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nota").value(8));
 
         materias = contenido(get("/api/materias"), ana);
-        assertEstado(materias, "03", "PENDIENTE");
+        assertEstado(materias, "03", "HABILITADA");
         assertEstado(materias, "04", "BLOQUEADA");
         long prog2 = idDe(materias, "04");
         actualizar(ana, prog2, "{\"estado\":\"CURSANDO\"}").andExpect(status().isBadRequest());
@@ -115,8 +115,8 @@ class PlanEstudioIntegrationTest {
                 .andExpect(jsonPath("$.totalMaterias").value(4))
                 .andExpect(jsonPath("$.porcentajeAvance").value(25.0))
                 .andExpect(jsonPath("$.promedioSinAplazos").value(8.0))
-                .andExpect(jsonPath("$.promedioConAplazos").value(5.0))
-                .andExpect(jsonPath("$.cantidadAplazos").value(1))
+                .andExpect(jsonPath("$.promedioConAplazos").value(8.0))
+                .andExpect(jsonPath("$.cantidadAplazos").value(0))
                 .andExpect(jsonPath("$.materiasPorEstado.APROBADA").value(1))
                 .andExpect(jsonPath("$.materiasPorEstado.BLOQUEADA").value(1));
 
@@ -144,7 +144,7 @@ class PlanEstudioIntegrationTest {
         mockMvc.perform(delete("/api/materias/" + prog1).header("Authorization", "Bearer " + ana))
                 .andExpect(status().isNoContent());
         materias = contenido(get("/api/materias"), ana);
-        assertEstado(materias, "05", "PENDIENTE");
+        assertEstado(materias, "05", "HABILITADA");
 
         // Archivo que no es Excel
         mockMvc.perform(multipart("/api/plan/upload")
@@ -183,7 +183,7 @@ class PlanEstudioIntegrationTest {
     }
 
     @Test
-    void planesPrecargados_sonPublicosYSeImportanConElProgresoDelInvitado() throws Exception {
+    void planesPrecargados_sonPublicosYReimportarConservaElProgreso() throws Exception {
         String slug = "ingenieria-sistemas-informaticos-uai";
 
         // Catálogo y detalle sin sesión
@@ -197,32 +197,21 @@ class PlanEstudioIntegrationTest {
         // Importar sí requiere sesión
         mockMvc.perform(post("/api/planes-base/" + slug + "/importar")).andExpect(status().isUnauthorized());
 
-        // Progreso del modo invitado: 01 aprobada con 9, 10 aprobada con 7, 11 cursando, y una
-        // entrada incoherente (22 aprobada sin su correlativa 11 aprobada)
         String token = registrar("Dana");
-        String progreso = "{\"progreso\":["
-                + "{\"codigo\":\"01\",\"estado\":\"APROBADA\",\"nota\":9},"
-                + "{\"codigo\":\"10\",\"estado\":\"APROBADA\",\"nota\":7},"
-                + "{\"codigo\":\"11\",\"estado\":\"CURSANDO\"},"
-                + "{\"codigo\":\"22\",\"estado\":\"APROBADA\",\"nota\":8}]}";
-        mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON).content(progreso))
+        mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.carrera").value("Ingeniería en Sistemas Informáticos (UAI)"))
-                .andExpect(jsonPath("$.materiasCreadas").value(52))
-                .andExpect(jsonPath("$.advertencias", hasSize(1)));
+                .andExpect(jsonPath("$.materiasCreadas").value(52));
 
         String materias = contenido(get("/api/materias"), token);
-        assertEstado(materias, "11", "CURSANDO");
-        assertEstado(materias, "22", "BLOQUEADA");
+        assertEstado(materias, "01", "HABILITADA");
         assertEstado(materias, "06", "BLOQUEADA");
         assertEquals(List.of(List.of("29", "37", "41")),
                 JsonPath.read(materias, "$[?(@.codigo == '44')].correlativas"));
-        mockMvc.perform(get("/api/materias/dashboard").header("Authorization", "Bearer " + token))
-                .andExpect(jsonPath("$.materiasAprobadas").value(2))
-                .andExpect(jsonPath("$.promedioSinAplazos").value(8.0));
+        actualizar(token, idDe(materias, "01"), "{\"estado\":\"APROBADA\",\"nota\":9}")
+                .andExpect(status().isOk());
 
-        // Volver a importarlo sin cuerpo conserva el progreso
+        // Volver a importarlo conserva el progreso
         mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.materiasCreadas").value(0));

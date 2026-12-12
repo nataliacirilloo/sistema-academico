@@ -3,7 +3,6 @@ import { CircleCheck, LockOpen } from 'lucide-react';
 import Card from '../ui/Card';
 import EmptyState from '../ui/EmptyState';
 import { contarDesbloqueos } from '../../utils/correlativas';
-import { cuatrimestreEnPalabras } from '../../constants/sitio';
 import { formatearAnio } from '../../utils/formato';
 import './CursablesPanel.css';
 
@@ -11,14 +10,14 @@ const ORDEN_GRUPOS = [1, 2, 0];
 const MAXIMO_CUELLOS = 3;
 
 /**
- * "¿Qué puedo cursar?": materias habilitadas (pendientes con las correlativas aprobadas)
+ * "¿Qué puedo cursar?": materias habilitadas (con las correlativas regularizadas o aprobadas)
  * agrupadas por el cuatrimestre en que se dictan, ordenadas por cuántas materias destraban.
  */
 const CursablesPanel = ({ materias = [] }) => {
-    const { grupos, cuellos, cursando } = useMemo(() => {
+    const { grupos, cuellos } = useMemo(() => {
         const desbloqueos = contarDesbloqueos(materias);
         const habilitadas = materias
-            .filter((m) => m.estado === 'PENDIENTE')
+            .filter((m) => m.estado === 'HABILITADA')
             .map((m) => ({ ...m, destraba: desbloqueos.get(m.codigo) ?? 0 }))
             .sort((a, b) => b.destraba - a.destraba || a.anio - b.anio || a.nombre.localeCompare(b.nombre));
 
@@ -37,7 +36,6 @@ const CursablesPanel = ({ materias = [] }) => {
         return {
             grupos: porCuatrimestre,
             cuellos: cuellosDeBotella,
-            cursando: materias.filter((m) => m.estado === 'CURSANDO').length,
         };
     }, [materias]);
 
@@ -46,21 +44,15 @@ const CursablesPanel = ({ materias = [] }) => {
     return (
         <Card
             className="cursables"
-            title="¿Qué puedo cursar?"
-            subtitle={total > 0
-                ? `${total} materia${total === 1 ? '' : 's'} con las correlativas aprobadas${cursando ? ` · ya cursás ${cursando}` : ''}. Priorizá las que destraban más.`
-                : 'Materias pendientes con todas sus correlativas aprobadas.'}
+            title="Disponibles"
+            actions={total > 0 && <span className="cursables__total num">{total}</span>}
         >
-            {total === 0 && (
-                <EmptyState icon={CircleCheck} title="No hay materias habilitadas para anotarte">
-                    Cuando apruebes las correlativas que faltan, las materias que se destraben van a aparecer acá.
-                </EmptyState>
-            )}
+            {total === 0 && <EmptyState icon={CircleCheck} title="Sin disponibles" />}
 
             {grupos.map(({ cuatrimestre, materias: lista }) => (
                 <section key={cuatrimestre} className="cursables__grupo" aria-labelledby={`cursables-${cuatrimestre}`}>
                     <h3 id={`cursables-${cuatrimestre}`} className="cursables__titulo">
-                        {cuatrimestre === 0 ? 'Materias anuales' : `Se dictan en el ${cuatrimestreEnPalabras(cuatrimestre).toLowerCase()}`}
+                        {cuatrimestre === 0 ? 'Anuales' : `${cuatrimestre}° cuatrimestre`}
                         <span className="num">{lista.length}</span>
                     </h3>
                     <ul className="cursables__lista">
@@ -73,17 +65,21 @@ const CursablesPanel = ({ materias = [] }) => {
                                         {materia.nombre}
                                         <span className="cursable__meta">
                                             {formatearAnio(materia.anio)}
-                                            {esCuello && <span className="cursable__tag">Cuello de botella</span>}
+                                            {esCuello && <span className="cursable__tag">Prioridad</span>}
                                         </span>
                                     </span>
-                                    <span className="cursable__destraba" title="Materias que dependen de esta, directa o indirectamente">
+                                    <span
+                                        className="cursable__destraba"
+                                        title="Materias que destraba"
+                                        aria-label={`Destraba ${materia.destraba}`}
+                                    >
                                         {materia.destraba > 0 ? (
                                             <>
                                                 <LockOpen size={14} aria-hidden="true" />
-                                                <span>Destraba <span className="num">{materia.destraba}</span></span>
+                                                <span className="num">{materia.destraba}</span>
                                             </>
                                         ) : (
-                                            <span className="text-muted">No destraba otras</span>
+                                            <span className="text-muted">—</span>
                                         )}
                                     </span>
                                 </li>

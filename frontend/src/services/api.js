@@ -7,6 +7,10 @@ export const LOGIN_EXPIRED_PATH = '/login?sesion=expirada';
 
 // Descarga directa (Content-Disposition: attachment), por eso es un enlace y no una petición de Axios
 export const PLANTILLA_EXCEL_URL = `${API_URL}/api/planes/plantilla-excel`;
+export const urlExcelDelPlan = (slug) => `${API_URL}/api/planes-base/${encodeURIComponent(slug)}/excel`;
+
+// Buscar o leer un plan con IA puede tardar cerca de un minuto
+export const TIEMPO_ESPERA_IA_MS = 150_000;
 
 const api = axios.create({
     baseURL: `${API_URL}/api`,

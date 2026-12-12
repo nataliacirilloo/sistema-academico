@@ -54,6 +54,6 @@ class PlanBaseCatalogoTest {
 
     private static PlanBase plan(MateriaPlanBase... materias) {
         return new PlanBase("prueba", "Prueba", "Universidad", "U", "Plan 1", "Título", null, 1,
-                "", "", List.of(), List.of(materias));
+                "", "", List.of(), List.of(materias), null);
     }
 }

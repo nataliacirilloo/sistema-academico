@@ -17,6 +17,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -42,12 +43,13 @@ public class PlanBaseCatalogo {
         return planesPorSlug.values().stream().map(PlanBase::resumen).toList();
     }
 
+    public Optional<PlanBase> buscar(String slug) {
+        return Optional.ofNullable(planesPorSlug.get(slug));
+    }
+
     public PlanBase obtener(String slug) {
-        PlanBase plan = planesPorSlug.get(slug);
-        if (plan == null) {
-            throw new ResourceNotFoundException("No existe un plan precargado con ese nombre.");
-        }
-        return plan;
+        return buscar(slug).orElseThrow(
+                () -> new ResourceNotFoundException("No existe un plan precargado con ese nombre."));
     }
 
     // ---------------------------------------------------------------- carga y validación

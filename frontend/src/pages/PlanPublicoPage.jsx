@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ExternalLink, PlayCircle, Plus, SearchX } from 'lucide-react';
+import { ExternalLink, Plus, SearchX, UserPlus } from 'lucide-react';
 import PublicLayout from '../components/layout/PublicLayout';
 import AdSlot from '../components/ads/AdSlot';
 import Banner from '../components/ui/Banner';
@@ -10,9 +10,10 @@ import { useApiQuery } from '../hooks/useApiQuery';
 import { useAuth } from '../hooks/useAuth';
 import { usePageMeta } from '../hooks/usePageMeta';
 import { useToast } from '../hooks/useToast';
-import api from '../services/api';
+import api, { urlExcelDelPlan } from '../services/api';
 import { getErrorMessage } from '../utils/apiError';
 import { anioEnPalabras, cuatrimestreEnPalabras } from '../constants/sitio';
+import { datosDelPlan, esCurado } from '../constants/planes';
 import './PublicPages.css';
 
 const ORDEN_CUATRIMESTRE = { 1: 0, 2: 1, 0: 2 };
@@ -44,7 +45,7 @@ const PlanPublicoPage = () => {
     usePageMeta(
         datos ? `Plan de estudios de ${datos.nombre} (${datos.sigla})` : 'Plan de estudios',
         datos
-            ? `Materias, cuatrimestres y correlativas de ${datos.nombre} de la ${datos.universidad} (${datos.plan}): `
+            ? `Materias, cuatrimestres y correlativas de ${datos.nombre} de ${datos.universidad}${datos.plan ? ` (${datos.plan})` : ''}: `
             + `${datos.materias.length} materias en ${datos.duracionAnios} años.`
             : undefined
     );
@@ -80,11 +81,16 @@ const PlanPublicoPage = () => {
                 <div className="plan-publico__layout">
                     <article className="plan-publico__contenido">
                         <header className="plan-publico__header">
-                            <p className="eyebrow">{datos.universidad} · {datos.plan}</p>
+                            <p className="eyebrow">{datosDelPlan(datos)}</p>
                             <h1>Plan de estudios de {datos.nombre}</h1>
                             <p className="text-secondary">{datos.descripcion}</p>
+                            {!esCurado(datos) && (
+                                <Banner tone="warning" title="Plan generado automáticamente con IA">
+                                    Puede tener errores en códigos o correlativas. Revisalo con el plan oficial de tu facultad.
+                                </Banner>
+                            )}
                             <dl className="plan-datos">
-                                <div><dt>Título</dt><dd>{datos.titulo}</dd></div>
+                                {datos.titulo && <div><dt>Título</dt><dd>{datos.titulo}</dd></div>}
                                 {datos.tituloIntermedio && <div><dt>Título intermedio</dt><dd>{datos.tituloIntermedio}</dd></div>}
                                 <div><dt>Duración</dt><dd><span className="num">{datos.duracionAnios}</span> años</dd></div>
                                 <div><dt>Materias</dt><dd className="num">{datos.materias.length}</dd></div>
@@ -99,12 +105,19 @@ const PlanPublicoPage = () => {
                             <h2 id="notas-titulo">Sobre este plan</h2>
                             <ul>
                                 {datos.notas.map((nota) => <li key={nota}>{nota}</li>)}
+                                {datos.fuente && (
+                                    <li>
+                                        Fuente:{' '}
+                                        <a href={datos.fuente} target="_blank" rel="noopener noreferrer nofollow">
+                                            {esCurado(datos) ? 'publicación oficial de la universidad' : 'página consultada'}{' '}
+                                            <ExternalLink size={12} aria-hidden="true" />
+                                        </a>
+                                        . Confirmá siempre las correlativas vigentes con tu facultad.
+                                    </li>
+                                )}
                                 <li>
-                                    Fuente:{' '}
-                                    <a href={datos.fuente} target="_blank" rel="noopener noreferrer nofollow">
-                                        publicación oficial de la universidad <ExternalLink size={12} aria-hidden="true" />
-                                    </a>
-                                    . Confirmá siempre las correlativas vigentes con tu facultad.
+                                    <a href={urlExcelDelPlan(datos.slug)} download>Descargar este plan en Excel</a> para
+                                    corregirlo o importarlo con otro nombre.
                                 </li>
                             </ul>
                         </section>
@@ -152,8 +165,8 @@ const SeguirCarrera = ({ plan }) => {
                 {token ? (
                     <Button icon={Plus} loading={agregando} onClick={agregarACuenta}>Agregar a mi cuenta</Button>
                 ) : (
-                    <Link to={`/demo/${plan.slug}`} className="btn btn--primary">
-                        <PlayCircle size={16} aria-hidden="true" /> Empezar sin registrarme
+                    <Link to="/register" className="btn btn--primary">
+                        <UserPlus size={16} aria-hidden="true" /> Crear cuenta
                     </Link>
                 )}
             </div>

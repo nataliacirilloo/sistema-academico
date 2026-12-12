@@ -1,10 +1,13 @@
 package com.example.sistemaacademico.entity;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,11 +42,17 @@ public class Materia {
     @Column(nullable = false)
     private Integer creditos;
 
+    // VARCHAR y no ENUM de MySQL: agregar un estado no requiere alterar la columna
     @Enumerated(EnumType.STRING)
-    private EstadoMateria estado = EstadoMateria.PENDIENTE;
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(length = 32)
+    private EstadoMateria estado = EstadoMateria.HABILITADA;
 
-    // Nota final de 1 a 10. Debajo de la mínima de aprobación se considera aplazo.
+    // Nota final de 1 a 10: solo en materias APROBADA
     private Integer nota;
+
+    // Día en que se registró la aprobación: solo en materias APROBADA
+    private LocalDate fechaAprobacion;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "carrera_id")

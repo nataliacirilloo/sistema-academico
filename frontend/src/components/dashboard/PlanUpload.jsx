@@ -1,31 +1,24 @@
-import { useId, useState } from 'react';
-import { FileSpreadsheet, Upload } from 'lucide-react';
-import api from '../../services/api';
+import { useState } from 'react';
+import { Download, FileSpreadsheet, Upload } from 'lucide-react';
+import api, { PLANTILLA_EXCEL_URL } from '../../services/api';
 import { useToast } from '../../hooks/useToast';
 import { getErrorMessage } from '../../utils/apiError';
 import Banner from '../ui/Banner';
 import Button from '../ui/Button';
-import Card from '../ui/Card';
 import Input from '../ui/Input';
 import Select from '../ui/Select';
+import ZonaArchivo from '../ui/ZonaArchivo';
 
 const EXTENSIONES = ['.xlsx', '.xls'];
-const COLUMNAS = ['Año', 'Cuatrimestre', 'Código', 'Materia', 'Correlativas'];
 
 const esExcel = (archivo) => EXTENSIONES.some((ext) => archivo.name.toLowerCase().endsWith(ext));
 
-function formatearTamano(bytes) {
-    return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
-
-const PlanUpload = ({ carreras, carreraActualId, primerPlan, onImported }) => {
+const PlanUpload = ({ carreras, carreraActualId, onImported }) => {
     const toast = useToast();
-    const inputId = useId();
     const [modo, setModo] = useState(carreras.length > 0 ? 'existente' : 'nueva');
     const [carreraId, setCarreraId] = useState(String(carreraActualId ?? carreras[0]?.id ?? ''));
     const [nombreNueva, setNombreNueva] = useState('');
     const [archivo, setArchivo] = useState(null);
-    const [arrastrando, setArrastrando] = useState(false);
     const [error, setError] = useState('');
     const [enviando, setEnviando] = useState(false);
 
@@ -47,11 +40,11 @@ const PlanUpload = ({ carreras, carreraActualId, primerPlan, onImported }) => {
     const handleSubmit = async (e) => {
         e.preventDefault();
         if (!archivo) {
-            setError('Elegí el archivo del plan de estudios.');
+            setError('Elegí el archivo.');
             return;
         }
         if (!nombreCarrera) {
-            setError('Indicá el nombre de la carrera.');
+            setError('Indicá la carrera.');
             return;
         }
 
@@ -74,25 +67,18 @@ const PlanUpload = ({ carreras, carreraActualId, primerPlan, onImported }) => {
     };
 
     return (
-        <Card
-            className="plan-upload"
-            title={primerPlan ? 'Empezá importando tu plan de estudios' : 'Importar plan de estudios'}
-            subtitle={primerPlan
-                ? 'Subí el Excel de tu carrera y vas a ver tu avance, correlativas y promedios.'
-                : 'Si la carrera ya existe se actualiza: se conservan los estados y las notas cargadas.'}
-        >
+        <section className="plan-upload" aria-label="Importar Excel">
             <form className="plan-upload__form" onSubmit={handleSubmit}>
                 {carreras.length > 0 && (
-                    <fieldset className="segmented-field">
-                        <legend className="field__label">¿A qué carrera corresponde?</legend>
+                    <fieldset className="segmented-field" aria-label="Carrera">
                         <div className="segmented">
                             <label className={`segmented__option ${modo === 'existente' ? 'is-active' : ''}`}>
                                 <input type="radio" name="modo" value="existente" checked={modo === 'existente'} onChange={() => setModo('existente')} />
-                                Una existente
+                                Existente
                             </label>
                             <label className={`segmented__option ${modo === 'nueva' ? 'is-active' : ''}`}>
                                 <input type="radio" name="modo" value="nueva" checked={modo === 'nueva'} onChange={() => setModo('nueva')} />
-                                Una nueva
+                                Nueva
                             </label>
                         </div>
                     </fieldset>
@@ -106,8 +92,7 @@ const PlanUpload = ({ carreras, carreraActualId, primerPlan, onImported }) => {
                     </Select>
                 ) : (
                     <Input
-                        label="Nombre de la carrera"
-                        placeholder="Por ejemplo: Ingeniería en Sistemas"
+                        label="Carrera"
                         value={nombreNueva}
                         maxLength={255}
                         onChange={(e) => setNombreNueva(e.target.value)}
@@ -115,65 +100,26 @@ const PlanUpload = ({ carreras, carreraActualId, primerPlan, onImported }) => {
                     />
                 )}
 
-                <label
-                    htmlFor={inputId}
-                    className={`dropzone ${arrastrando ? 'is-dragging' : ''} ${archivo ? 'has-file' : ''}`}
-                    onDragOver={(e) => {
-                        e.preventDefault();
-                        setArrastrando(true);
-                    }}
-                    onDragLeave={() => setArrastrando(false)}
-                    onDrop={(e) => {
-                        e.preventDefault();
-                        setArrastrando(false);
-                        elegirArchivo(e.dataTransfer.files?.[0]);
-                    }}
-                >
-                    <input
-                        id={inputId}
-                        type="file"
-                        accept={EXTENSIONES.join(',')}
-                        className="visually-hidden"
-                        onChange={(e) => elegirArchivo(e.target.files?.[0])}
-                    />
-                    <span className="dropzone__icon">
-                        <FileSpreadsheet size={20} aria-hidden="true" />
-                    </span>
-                    {archivo ? (
-                        <span className="dropzone__text">
-                            <strong>{archivo.name}</strong>
-                            <span className="text-muted num">{formatearTamano(archivo.size)} · tocá para cambiarlo</span>
-                        </span>
-                    ) : (
-                        <span className="dropzone__text">
-                            <strong>Elegí el archivo Excel</strong>
-                            <span className="text-muted">o arrastralo acá · .xlsx o .xls</span>
-                        </span>
-                    )}
-                </label>
-
-                <div className="plan-upload__format">
-                    <p className="field__label">Formato esperado (primera hoja, con fila de encabezado)</p>
-                    <ol className="columnas">
-                        {COLUMNAS.map((columna, i) => (
-                            <li key={columna}>
-                                <span className="columnas__letra num">{String.fromCharCode(65 + i)}</span>
-                                {columna}
-                            </li>
-                        ))}
-                    </ol>
-                    <p className="field__hint">Correlativas: códigos separados por coma, o “-” si no tiene.</p>
-                </div>
+                <ZonaArchivo
+                    accept={EXTENSIONES.join(',')}
+                    archivo={archivo}
+                    icono={FileSpreadsheet}
+                    titulo="Excel"
+                    onArchivo={elegirArchivo}
+                />
 
                 {error && <Banner tone="error">{error}</Banner>}
 
                 <div className="plan-upload__actions">
+                    <a className="btn btn--ghost" href={PLANTILLA_EXCEL_URL} download>
+                        <Download size={16} aria-hidden="true" /> Plantilla
+                    </a>
                     <Button type="submit" icon={Upload} loading={enviando}>
-                        {enviando ? 'Importando…' : 'Importar plan'}
+                        Importar
                     </Button>
                 </div>
             </form>
-        </Card>
+        </section>
     );
 };
 

@@ -5,56 +5,110 @@
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
-  /* Superficies y bordes: neutros cálidos */
-  --bg-canvas: #fafaf9;
+  /* Superficies y bordes: fondo verdoso muy suave para que las tarjetas blancas se despeguen */
+  --bg-canvas: #f4f6f5;
   --bg-surface: #ffffff;
-  --bg-subtle: #f5f5f4;
-  --bg-muted: #efeeec;
-  --border-subtle: #e7e5e4;
-  --border-strong: #d6d3d1;
+  --bg-subtle: #f6f8f7;
+  --bg-muted: #edf0ef;
+  --bg-hover: #f6fbf9;
+  --border-subtle: #e4e8e7;
+  --border-strong: #d1d6d4;
+  --border-punteado: #8fd0b6;
 
   /* Texto */
-  --text-primary: #1c1917;
-  --text-secondary: #57534e;
-  --text-muted: #736c66;
-  --text-on-accent: #fafaf9;
+  --text-primary: #1a1f1c;
+  --text-secondary: #4b5550;
+  --text-muted: #676e69;
+  --text-on-accent: #ffffff;
 
-  /* Acento único: azul tinta */
-  --accent: #1f3b5c;
-  --accent-hover: #172d47;
-  --accent-soft: #edf1f6;
-  --accent-ring: rgba(31, 59, 92, 0.32);
+  /* Acento único: verde esmeralda.
+     --accent lleva texto (botones, links): 4,7:1 con blanco.
+     --accent-vivo solo en elementos sin texto (barras de progreso, marca, gráficos). */
+  --accent: #1f8266;
+  --accent-hover: #1e755b;
+  --accent-vivo: #258e6f;
+  --accent-soft: #e3f5ee;
+  --accent-soft-strong: #d1efe3;
+  --accent-on-soft: #144d3c;
+  --accent-ring: rgba(37, 142, 111, 0.3);
+
+  /* Paleta pastel: tono vivo (solo elementos sin texto: barras, checks, gráficos),
+     fondo suave, borde y texto legible sobre el fondo (todos ≥ 6:1). */
+  --menta: #52c49b;
+  --menta-suave: #ddf5ec;
+  --menta-borde: #b5e6d3;
+  --menta-texto: #1b6649;
+  --lavanda: #a78bfa;
+  --lavanda-suave: #efeaff;
+  --lavanda-borde: #d9cdfd;
+  --lavanda-texto: #5a3fae;
+  --celeste: #60b5f6;
+  --celeste-suave: #e3f2fd;
+  --celeste-borde: #bcdcf7;
+  --celeste-texto: #1d5a8c;
+  --durazno: #f59e7e;
+  --durazno-suave: #fdece6;
+  --durazno-borde: #f8cdbd;
+  --durazno-texto: #8a3e20;
+  --rosa: #f48fb1;
+  --rosa-suave: #fce7ef;
+  --rosa-borde: #f6c6d7;
+  --rosa-texto: #8a2c52;
+  --manteca: #f6c85f;
+  --manteca-suave: #fef6df;
+  --manteca-borde: #f6e2aa;
+  --manteca-texto: #6b4f0c;
+  --aqua: #3fb8af;
+  --aqua-suave: #ddf4f2;
+  --aqua-borde: #b3e3df;
+  --aqua-texto: #16615c;
+
+  /* Alias usados por componentes anteriores */
+  --pastel-esmeralda: var(--menta-suave);
+  --pastel-esmeralda-borde: var(--menta-borde);
+  --pastel-celeste: var(--celeste-suave);
+  --pastel-celeste-borde: var(--celeste-borde);
+  --pastel-celeste-texto: var(--celeste-texto);
+  --pastel-durazno: var(--durazno-suave);
+  --pastel-durazno-borde: var(--durazno-borde);
+  --pastel-durazno-texto: var(--durazno-texto);
+  --pastel-crema: var(--manteca-suave);
+  --pastel-crema-borde: var(--manteca-borde);
+  --pastel-rosa: var(--rosa-suave);
+  --pastel-rosa-borde: var(--rosa-borde);
 
   /* Semánticos de la interfaz */
   --danger: #b42318;
-  --danger-soft: #fdf1f0;
-  --danger-border: #f3cdc9;
-  --warning-fg: #7a5210;
-  --warning-soft: #fbf4e6;
-  --warning-border: #eedcb4;
-  --success-fg: #12603f;
-  --success-soft: #ebf6f0;
-  --success-border: #c3e3d2;
+  --danger-soft: #fdf1ef;
+  --danger-border: #f3cdc8;
+  --warning-fg: var(--manteca-texto);
+  --warning-soft: var(--manteca-suave);
+  --warning-border: var(--manteca-borde);
+  --success-fg: var(--menta-texto);
+  --success-soft: var(--menta-suave);
+  --success-border: var(--menta-borde);
 
-  /* Estados de materia: texto, fondo y borde de cada badge */
-  --estado-aprobada-fg: #12603f;
-  --estado-aprobada-bg: #ebf6f0;
-  --estado-aprobada-border: #c3e3d2;
-  --estado-cursando-fg: #1f4e85;
-  --estado-cursando-bg: #ecf2fa;
-  --estado-cursando-border: #c6d7ee;
-  --estado-pendiente-fg: #7a5210;
-  --estado-pendiente-bg: #fbf4e6;
-  --estado-pendiente-border: #eedcb4;
-  --estado-bloqueada-fg: #7d3a45;
-  --estado-bloqueada-bg: #f8eef0;
-  --estado-bloqueada-border: #e8cbd0;
+  /* Estados de materia (badge y select). Alias de cursando: lo usan banners de info */
+  --estado-cursando-fg: var(--celeste-texto);
+  --estado-cursando-border: var(--celeste-borde);
+
+  /* Choque de horarios */
+  --choque-suave: #fde4e4;
+  --choque-borde: #f4b4b4;
+  --choque-texto: #9b2222;
+
+  /* Isotipo: tres escalones de esmeralda sobre el pastel */
+  --marca-barra-1: #9ad5be;
+  --marca-barra-2: #4faf8b;
+  --marca-barra-3: #258e6f;
 
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 12px;
 
-  --shadow-overlay: 0 6px 20px rgba(28, 25, 23, 0.08);
+  /* Elevación: apenas perceptible en tarjetas; más marcada solo en capas flotantes */
+  --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 3px rgba(16, 24, 40, 0.03);
+  --shadow-overlay: 0 12px 32px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.05);
   --ease: 160ms ease;
 
   --control-height: 40px;
@@ -106,16 +160,16 @@ p {
 
 h1 {
   font-size: 1.5rem;
-  line-height: 1.25;
+  line-height: 1.2;
   font-weight: 650;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
 }
 
 h2 {
   font-size: 1.0625rem;
   line-height: 1.35;
   font-weight: 600;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.01em;
 }
 
 h3 {
@@ -219,7 +273,8 @@ svg {
   transition:
     background-color var(--ease),
     border-color var(--ease),
-    color var(--ease);
+    color var(--ease),
+    transform var(--ease);
 }
 
 .btn:disabled {
@@ -253,7 +308,14 @@ svg {
 }
 
 .btn--secondary:hover:not(:disabled) {
-  background: var(--bg-subtle);
+  border-color: var(--accent-vivo);
+  background: var(--bg-hover);
+}
+
+.btn--primary:active:not(:disabled),
+.btn--secondary:active:not(:disabled),
+.btn--ghost:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn--ghost {
@@ -320,7 +382,7 @@ svg {
 }
 
 .control:hover:not(:disabled) {
-  border-color: #a8a29e;
+  border-color: #a9b3af;
 }
 
 .control:focus,
@@ -359,6 +421,7 @@ select.control {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
   padding: 20px;
   min-width: 0;
 }
@@ -400,27 +463,51 @@ select.control {
 }
 
 .estado--aprobada {
-  color: var(--estado-aprobada-fg);
-  background-color: var(--estado-aprobada-bg);
-  border-color: var(--estado-aprobada-border);
+  color: var(--menta-texto);
+  background-color: var(--menta-suave);
+  border-color: var(--menta-borde);
+}
+
+.estado--cursada-aprobada {
+  color: var(--aqua-texto);
+  background-color: var(--aqua-suave);
+  border-color: var(--aqua-borde);
 }
 
 .estado--cursando {
-  color: var(--estado-cursando-fg);
-  background-color: var(--estado-cursando-bg);
-  border-color: var(--estado-cursando-border);
+  color: var(--celeste-texto);
+  background-color: var(--celeste-suave);
+  border-color: var(--celeste-borde);
 }
 
-.estado--pendiente {
-  color: var(--estado-pendiente-fg);
-  background-color: var(--estado-pendiente-bg);
-  border-color: var(--estado-pendiente-border);
+.estado--recuperatorio {
+  color: var(--durazno-texto);
+  background-color: var(--durazno-suave);
+  border-color: var(--durazno-borde);
+}
+
+.estado--rendir-libre {
+  color: var(--manteca-texto);
+  background-color: var(--manteca-suave);
+  border-color: var(--manteca-borde);
+}
+
+.estado--proximo {
+  color: var(--lavanda-texto);
+  background-color: var(--lavanda-suave);
+  border-color: var(--lavanda-borde);
 }
 
 .estado--bloqueada {
-  color: var(--estado-bloqueada-fg);
-  background-color: var(--estado-bloqueada-bg);
-  border-color: var(--estado-bloqueada-border);
+  color: var(--rosa-texto);
+  background-color: var(--rosa-suave);
+  border-color: var(--rosa-borde);
+}
+
+.estado--habilitada {
+  color: var(--text-secondary);
+  background-color: var(--bg-muted);
+  border-color: var(--border-subtle);
 }
 
 /* ==========================================================================
@@ -461,7 +548,7 @@ select.control {
 
 .banner--info {
   color: var(--estado-cursando-fg);
-  background: var(--accent-soft);
+  background: var(--pastel-celeste);
   border-color: var(--estado-cursando-border);
 }
 
@@ -504,7 +591,7 @@ select.control {
   gap: 10px;
   padding: 12px 14px;
   background: var(--text-primary);
-  color: #f5f5f4;
+  color: #f4f5f4;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-overlay);
   font-size: 0.875rem;
@@ -513,7 +600,7 @@ select.control {
 }
 
 .toast__icon--success {
-  color: #8fd3b1;
+  color: #9ed4b6;
 }
 
 .toast__icon--error {
@@ -531,7 +618,7 @@ select.control {
   background: none;
   border: 0;
   border-radius: var(--radius-sm);
-  color: #d6d3d1;
+  color: #cfc9bc;
   cursor: pointer;
 }
 
@@ -558,6 +645,27 @@ select.control {
   background: linear-gradient(90deg, var(--bg-muted) 0%, var(--bg-subtle) 50%, var(--bg-muted) 100%);
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton--hero,
+.skeleton--block {
+  height: 132px;
+}
+
+/* Barra de progreso lineal */
+.progress {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+
+.progress__fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-vivo);
+  transition: width 400ms ease;
 }
 
 @keyframes shimmer {
@@ -611,10 +719,11 @@ select.control {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   color: var(--text-primary);
+  font-size: 1.0625rem;
   font-weight: 650;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
 .brand__mark {
@@ -622,9 +731,240 @@ select.control {
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--text-on-accent);
+  border: 1px solid var(--pastel-esmeralda-borde);
+  border-radius: 9px;
+  background: var(--pastel-esmeralda);
+}
+
+.brand__barra--1 {
+  fill: var(--marca-barra-1);
+}
+
+.brand__barra--2 {
+  fill: var(--marca-barra-2);
+}
+
+.brand__barra--3 {
+  fill: var(--marca-barra-3);
+}
+
+/* ==========================================================================
+   Modal
+   ========================================================================== */
+.modal {
+  width: min(480px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-overlay);
+}
+
+.modal--lg {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.modal::backdrop {
+  background: rgba(16, 24, 40, 0.28);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.modal[open] {
+  animation: modal-entrada 200ms ease-out;
+}
+
+.modal[open]::backdrop {
+  animation: fondo-entrada 200ms ease-out;
+}
+
+@keyframes modal-entrada {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes fondo-entrada {
+  from {
+    opacity: 0;
+  }
+}
+
+.modal__panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 48px);
+}
+
+.modal__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 20px 20px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal__titulos {
+  min-width: 0;
+}
+
+.modal__cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* El cuerpo es el que scrollea: sus bloques mantienen su alto (las listas con scroll propio no colapsan) */
+.modal__cuerpo > * {
+  flex-shrink: 0;
+}
+
+.modal__pie {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+}
+
+/* Dentro de un modal, las tarjetas son secciones: sin elevación propia */
+.modal__cuerpo .card {
+  box-shadow: none;
+}
+
+@media (max-width: 767px) {
+  /* En celular el modal ocupa la pantalla y se desliza desde abajo */
+  .modal,
+  .modal--lg {
+    width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .modal__panel {
+    height: 100%;
+    max-height: none;
+  }
+
+  .modal__cuerpo {
+    flex: 1;
+    padding: 16px;
+  }
+
+  .modal__header {
+    padding: 12px 12px 12px 16px;
+  }
+
+  .modal__cerrar {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .modal__pie {
+    padding: 12px 16px;
+  }
+
+  .modal__pie .btn {
+    flex: 1;
+  }
+
+  @keyframes modal-entrada {
+    from {
+      transform: translateY(24px);
+    }
+  }
+}
+
+/* ==========================================================================
+   Zona para soltar archivos
+   ========================================================================== */
+.dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 148px;
+  padding: 20px 16px;
+  border: 1.5px dashed var(--border-punteado);
+  border-radius: var(--radius-lg);
+  background: #fbfdfc;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color var(--ease),
+    background-color var(--ease);
+}
+
+.dropzone:hover {
+  border-color: var(--accent-vivo);
+  background: var(--bg-hover);
+}
+
+.dropzone.is-dragging {
+  border-color: var(--accent-vivo);
+  border-style: solid;
+  background: var(--accent-soft);
+}
+
+.dropzone:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.dropzone.has-file {
+  border-style: solid;
+  border-color: var(--pastel-esmeralda-borde);
+  background: var(--bg-surface);
+}
+
+.dropzone__icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--pastel-esmeralda-borde);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  transition: transform 200ms ease;
+}
+
+.dropzone.is-dragging .dropzone__icon {
+  transform: translateY(2px) scale(1.08);
+  background: var(--bg-surface);
+}
+
+.dropzone__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  font-size: 0.875rem;
+}
+
+.dropzone__text strong {
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+/* El clic lo recibe la zona entera (es un <label>); el botón es solo la señal visual */
+.dropzone__boton {
+  pointer-events: none;
 }
 
 /* ==========================================================================
@@ -633,7 +973,7 @@ select.control {
 .page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 24px;
   max-width: var(--page-max-width);
   margin: 0 auto;
   padding: 28px 24px 64px;

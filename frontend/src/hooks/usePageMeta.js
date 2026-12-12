@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const TITULO_SITIO = 'Sistema Académico';
+const TITULO_SITIO = 'Eska';
 
 /** Título y descripción de la página para buscadores y para compartir el enlace. */
 export function usePageMeta(titulo, descripcion) {

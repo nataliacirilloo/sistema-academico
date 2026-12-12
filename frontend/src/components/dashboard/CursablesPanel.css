@@ -50,7 +50,7 @@
 
 /* El cuello de botella se marca con el acento a la izquierda y una etiqueta, no solo con color */
 .cursable--cuello {
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent-vivo);
   background: var(--accent-soft);
 }
 
@@ -83,9 +83,9 @@
   align-items: center;
   height: 20px;
   padding: 0 7px;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--accent-vivo);
   border-radius: 999px;
-  color: var(--accent);
+  color: var(--accent-on-soft);
   font-weight: 600;
 }
 
@@ -119,4 +119,13 @@
   .cursable__destraba {
     grid-area: destraba;
   }
+}
+
+.cursables__total {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  font-size: 0.8125rem;
+  font-weight: 600;
 }

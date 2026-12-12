@@ -8,5 +8,6 @@ public record PlanBaseResumen(
         String plan,
         String titulo,
         int duracionAnios,
-        int cantidadMaterias) {
+        int cantidadMaterias,
+        String origen) {
 }

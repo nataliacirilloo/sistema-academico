@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import CursablesPanel from './CursablesPanel';
+import HorariosPanel from './HorariosPanel';
 import MateriaList from '../materias/MateriaList';
 
 const VISTAS = [
-    { id: 'plan', label: 'Plan completo' },
-    { id: 'cursables', label: '¿Qué puedo cursar?' },
+    { id: 'plan', label: 'Plan' },
+    { id: 'cursables', label: 'Disponibles' },
+    { id: 'horarios', label: 'Horarios' },
 ];
 
-/** Alterna entre la tabla editable del plan y el filtro rápido de materias habilitadas. */
-const VistaPlan = ({ materias, ...listaProps }) => {
+/** Alterna entre la tabla editable del plan, las materias habilitadas y la grilla de horarios. */
+const VistaPlan = ({ materias, carreraId, ...listaProps }) => {
     const [vista, setVista] = useState('plan');
 
     return (
@@ -21,9 +23,9 @@ const VistaPlan = ({ materias, ...listaProps }) => {
                     </label>
                 ))}
             </div>
-            {vista === 'plan'
-                ? <MateriaList materias={materias} {...listaProps} />
-                : <CursablesPanel materias={materias ?? []} />}
+            {vista === 'plan' && <MateriaList materias={materias} {...listaProps} />}
+            {vista === 'cursables' && <CursablesPanel materias={materias ?? []} />}
+            {vista === 'horarios' && <HorariosPanel materias={materias ?? []} carreraId={carreraId} />}
         </>
     );
 };

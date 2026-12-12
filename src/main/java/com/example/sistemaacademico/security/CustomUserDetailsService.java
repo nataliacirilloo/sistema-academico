@@ -25,7 +25,8 @@ public class CustomUserDetailsService implements UserDetailsService {
 
         return new User(
                 usuario.getEmail(),
-                usuario.getPassword(),
+                // Una cuenta de Google no tiene contraseña: el login con email nunca coincide
+                usuario.getPassword() == null ? "" : usuario.getPassword(),
                 usuario.getRoles().stream()
                         .map(rol -> new SimpleGrantedAuthority("ROLE_" + rol.name()))
                         .collect(Collectors.toList()));

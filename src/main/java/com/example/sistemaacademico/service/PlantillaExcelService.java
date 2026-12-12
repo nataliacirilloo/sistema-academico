@@ -1,5 +1,6 @@
 package com.example.sistemaacademico.service;
 
+import com.example.sistemaacademico.dto.PlanBase;
 import org.apache.poi.ss.usermodel.BorderStyle;
 import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.FillPatternType;
@@ -52,11 +53,28 @@ public class PlantillaExcelService {
             "6. Correlativas: códigos de las materias que hay que aprobar antes, separados por coma. Usá - si no tiene.",
             "",
             "Al importar de nuevo un plan se actualizan las materias por código y se conservan los estados y notas cargados.",
-            "Podés borrar las filas de ejemplo antes de cargar tu carrera.");
+            "Si descargaste la plantilla de ejemplo, borrá esas filas antes de cargar tu carrera.");
 
     public byte[] generar() {
+        return escribir(EJEMPLO);
+    }
+
+    /** Un plan del catálogo en el formato del importador, para corregirlo y volver a subirlo. */
+    public byte[] generarPlan(PlanBase plan) {
+        Object[][] filas = plan.materias().stream()
+                .map(m -> new Object[] {
+                        m.anio(),
+                        m.cuatrimestre() == 0 ? "Anual" : m.cuatrimestre(),
+                        m.codigo(),
+                        m.nombre(),
+                        m.correlativas().isEmpty() ? "-" : String.join(", ", m.correlativas()) })
+                .toArray(Object[][]::new);
+        return escribir(filas);
+    }
+
+    private byte[] escribir(Object[][] filas) {
         try (Workbook workbook = new XSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            crearHojaPlan(workbook);
+            crearHojaPlan(workbook, filas);
             crearHojaInstrucciones(workbook);
             workbook.write(out);
             return out.toByteArray();
@@ -65,7 +83,7 @@ public class PlantillaExcelService {
         }
     }
 
-    private void crearHojaPlan(Workbook workbook) {
+    private void crearHojaPlan(Workbook workbook, Object[][] filas) {
         Sheet sheet = workbook.createSheet("Plan de estudios");
         CellStyle encabezado = estiloEncabezado(workbook);
         CellStyle texto = workbook.createCellStyle();
@@ -82,10 +100,10 @@ public class PlantillaExcelService {
         sheet.setDefaultColumnStyle(COL_CORRELATIVAS, texto);
         sheet.setDefaultColumnStyle(COL_CUATRIMESTRE, texto);
 
-        for (int r = 0; r < EJEMPLO.length; r++) {
+        for (int r = 0; r < filas.length; r++) {
             Row row = sheet.createRow(r + 1);
-            for (int c = 0; c < EJEMPLO[r].length; c++) {
-                Object valor = EJEMPLO[r][c];
+            for (int c = 0; c < filas[r].length; c++) {
+                Object valor = filas[r][c];
                 if (valor instanceof Integer numero) {
                     row.createCell(c).setCellValue(numero);
                 } else {

@@ -1,10 +1,4 @@
-export const NOMBRE_SITIO = 'Sistema Académico';
-
-/** URL pública que se muestra en la tarjeta para compartir; en desarrollo, el origen actual. */
-export function urlDelSitio() {
-    const url = import.meta.env.VITE_SITE_URL || window.location.origin;
-    return url.replace(/^https?:\/\//, '').replace(/\/+$/, '');
-}
+export const NOMBRE_SITIO = 'Eska';
 
 export const EMAIL_CONTACTO = import.meta.env.VITE_CONTACT_EMAIL || '';
 

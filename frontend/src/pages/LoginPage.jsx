@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { LogIn } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
+import BotonGoogle from '../components/layout/BotonGoogle';
 import Banner from '../components/ui/Banner';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -37,13 +38,10 @@ const LoginPage = () => {
     return (
         <AuthLayout
             title="Iniciar sesión"
-            subtitle="Seguí tu avance, correlativas y promedios."
             footer={<>¿No tenés cuenta? <Link to="/register">Registrate</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit}>
-                {sesionExpirada && !error && (
-                    <Banner tone="info">Tu sesión venció. Volvé a ingresar para continuar.</Banner>
-                )}
+                {sesionExpirada && !error && <Banner tone="info">Sesión vencida</Banner>}
                 {error && <Banner tone="error">{error}</Banner>}
                 <Input
                     label="Email"
@@ -65,6 +63,7 @@ const LoginPage = () => {
                     {loading ? 'Ingresando…' : 'Ingresar'}
                 </Button>
             </form>
+            <BotonGoogle />
         </AuthLayout>
     );
 };

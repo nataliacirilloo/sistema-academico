@@ -3,34 +3,139 @@
   place-items: center;
   min-height: 100vh;
   padding: 32px 16px;
+  background:
+    radial-gradient(circle at 12% 10%, var(--menta-suave), transparent 40%),
+    radial-gradient(circle at 92% 90%, var(--lavanda-suave), transparent 40%),
+    var(--bg-canvas);
 }
+
+/* Tarjeta dividida: ilustración de color a la izquierda, formulario a la derecha */
+.auth-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  width: 100%;
+  max-width: 920px;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: 24px;
+  background: var(--bg-surface);
+}
+
+.auth-arte {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 32px;
+  background: linear-gradient(160deg, #2a9d78 0%, #1f8266 55%, #176a53 100%);
+  color: #fff;
+}
+
+.auth-arte__marca,
+.auth-arte__marca:hover {
+  color: #fff;
+  text-decoration: none;
+}
+
+.auth-arte__marca .brand__mark {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.auth-arte__tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: auto;
+  padding: 18px;
+  border-radius: 18px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.auth-arte__avance {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--menta-suave);
+}
+
+.auth-arte__resumen {
+  display: flex;
+  flex-direction: column;
+}
+
+.auth-arte__avance .num {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.auth-arte__materias {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-arte__materias li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.875rem;
+}
+
+.auth-arte__materias li span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.auth-arte__funciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-arte__funcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.auth-arte__funcion--menta { background: var(--menta-suave); color: var(--menta-texto); }
+.auth-arte__funcion--lavanda { background: var(--lavanda-suave); color: var(--lavanda-texto); }
+.auth-arte__funcion--celeste { background: var(--celeste-suave); color: var(--celeste-texto); }
 
 .auth-panel {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 24px;
-  width: 100%;
-  max-width: 400px;
+  justify-content: center;
+  gap: 20px;
+  padding: 40px;
+}
+
+.auth-panel__marca {
+  display: none;
+}
+
+.auth-panel__titulo {
+  font-size: 1.75rem;
+  letter-spacing: -0.03em;
 }
 
 .auth-card {
   width: 100%;
-  padding: 28px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-}
-
-.auth-card__header {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  margin-bottom: 24px;
-}
-
-.auth-card__header p {
-  font-size: 0.875rem;
 }
 
 .auth-form {
@@ -54,12 +159,64 @@
   color: var(--text-secondary);
 }
 
-@media (max-width: 479px) {
-  .auth-card {
+@media (max-width: 767px) {
+  .auth-page {
+    place-items: start center;
+    padding: 0;
+  }
+
+  .auth-shell {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  /* En el celular la ilustración queda como una franja de color con la marca */
+  .auth-arte {
     padding: 20px;
+    gap: 16px;
+  }
+
+  .auth-arte__tarjeta {
+    display: none;
+  }
+
+  .auth-panel {
+    justify-content: flex-start;
+    padding: 28px 20px;
   }
 
   .auth-form__row {
     grid-template-columns: 1fr;
   }
+}
+
+/* Divisor "o" entre el formulario y el botón de Google */
+.auth-divisor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0 16px;
+  font-size: 0.8125rem;
+  color: var(--text-muted);
+}
+
+.auth-divisor::before,
+.auth-divisor::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-subtle);
+}
+
+.auth-google {
+  display: flex;
+  justify-content: center;
+  min-height: 44px;
+}
+
+.auth-card .banner + .auth-google {
+  margin-top: 12px;
 }

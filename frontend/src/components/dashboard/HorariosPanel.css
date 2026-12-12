@@ -1,0 +1,257 @@
+/* ==========================================================================
+   Horarios: período, formulario, grilla semanal y lista móvil
+   ========================================================================== */
+.horarios-card {
+  display: grid;
+  gap: 16px;
+}
+
+.horarios-periodo {
+  justify-self: start;
+}
+
+.horario-form {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1.1fr) repeat(2, minmax(0, 0.9fr)) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-subtle);
+}
+
+.horario-form .control {
+  background: var(--bg-surface);
+}
+
+/* Paleta de bloques: un pastel por materia */
+.bloque--menta { --b-suave: var(--menta-suave); --b-borde: var(--menta-borde); --b-texto: var(--menta-texto); --b-vivo: var(--menta); }
+.bloque--celeste { --b-suave: var(--celeste-suave); --b-borde: var(--celeste-borde); --b-texto: var(--celeste-texto); --b-vivo: var(--celeste); }
+.bloque--lavanda { --b-suave: var(--lavanda-suave); --b-borde: var(--lavanda-borde); --b-texto: var(--lavanda-texto); --b-vivo: var(--lavanda); }
+.bloque--durazno { --b-suave: var(--durazno-suave); --b-borde: var(--durazno-borde); --b-texto: var(--durazno-texto); --b-vivo: var(--durazno); }
+.bloque--manteca { --b-suave: var(--manteca-suave); --b-borde: var(--manteca-borde); --b-texto: var(--manteca-texto); --b-vivo: var(--manteca); }
+.bloque--aqua { --b-suave: var(--aqua-suave); --b-borde: var(--aqua-borde); --b-texto: var(--aqua-texto); --b-vivo: var(--aqua); }
+
+.is-choque {
+  --b-suave: var(--choque-suave);
+  --b-borde: var(--choque-borde);
+  --b-texto: var(--choque-texto);
+  --b-vivo: var(--choque-borde);
+}
+
+.horarios-choques {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--choque-borde);
+  border-radius: var(--radius-md);
+  background: var(--choque-suave);
+  color: var(--choque-texto);
+  font-size: 0.875rem;
+}
+
+.horarios-choques ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Grilla semanal */
+.grilla {
+  --alto-hora: 44px;
+  display: grid;
+  grid-template-columns: 48px repeat(6, minmax(0, 1fr));
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  background: var(--bg-surface);
+}
+
+.grilla__horas {
+  display: grid;
+  grid-template-rows: repeat(var(--filas), var(--alto-hora));
+  padding-top: 36px;
+  border-right: 1px solid var(--border-subtle);
+}
+
+.grilla__horas span {
+  padding: 2px 6px 0 0;
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  text-align: right;
+  transform: translateY(-8px);
+}
+
+.grilla__dia + .grilla__dia {
+  border-left: 1px solid var(--border-subtle);
+}
+
+.grilla__dia-titulo {
+  display: grid;
+  place-items: center;
+  height: 36px;
+  border-bottom: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.grilla__dia-cuerpo {
+  position: relative;
+  height: calc(var(--filas) * var(--alto-hora));
+  /* Una línea por hora */
+  background-image: linear-gradient(to bottom, var(--border-subtle) 1px, transparent 1px);
+  background-size: 100% var(--alto-hora);
+}
+
+.bloque {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 22px;
+  padding: 4px 6px;
+  overflow: hidden;
+  border: 1px solid var(--b-borde);
+  border-left: 3px solid var(--b-vivo);
+  border-radius: var(--radius-sm);
+  background: var(--b-suave);
+  color: var(--b-texto);
+  font-size: 0.75rem;
+  line-height: 1.25;
+}
+
+.bloque__nombre {
+  padding-right: 16px;
+  font-weight: 600;
+}
+
+.bloque__hora,
+.bloque__comision {
+  font-size: 0.6875rem;
+  opacity: 0.9;
+}
+
+.bloque__quitar {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--ease), background-color var(--ease);
+}
+
+.bloque:hover .bloque__quitar,
+.bloque__quitar:focus-visible {
+  opacity: 1;
+}
+
+.bloque__quitar:hover {
+  background: rgba(255, 255, 255, 0.7);
+}
+
+/* Lista por día: solo en el celular */
+.agenda {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .horario-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .horario-form__materia,
+  .horario-form__enviar {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 767px) {
+  .horarios-periodo {
+    justify-self: stretch;
+  }
+
+  .horarios-periodo .segmented__option {
+    flex: 1;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .horario-form .control {
+    min-height: 44px;
+  }
+
+  .grilla {
+    display: none;
+  }
+
+  .agenda {
+    display: grid;
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .agenda ul {
+    display: grid;
+    gap: 8px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .agenda__dia {
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .agenda__item {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) 44px;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 0 0 12px;
+    border: 1px solid var(--b-borde);
+    border-left: 3px solid var(--b-vivo);
+    border-radius: var(--radius-md);
+    background: var(--b-suave);
+    color: var(--b-texto);
+    font-size: 0.875rem;
+  }
+
+  .agenda__hora {
+    font-weight: 600;
+  }
+
+  .agenda__nombre {
+    min-width: 0;
+  }
+
+  .agenda__quitar {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+  }
+}

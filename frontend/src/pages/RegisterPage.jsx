@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import AuthLayout from '../components/layout/AuthLayout';
+import BotonGoogle from '../components/layout/BotonGoogle';
 import Banner from '../components/ui/Banner';
 import Button from '../components/ui/Button';
 import Input from '../components/ui/Input';
@@ -42,8 +43,7 @@ const RegisterPage = () => {
     return (
         <AuthLayout
             title="Crear cuenta"
-            subtitle="Importá tu plan de estudios y llevá el control de tu carrera."
-            footer={<>¿Ya tenés cuenta? <Link to="/login">Iniciá sesión</Link></>}
+            footer={<>¿Ya tenés cuenta? <Link to="/login">Ingresá</Link></>}
         >
             <form className="auth-form" onSubmit={handleSubmit}>
                 {error && <Banner tone="error">{error}</Banner>}
@@ -57,7 +57,7 @@ const RegisterPage = () => {
                     type="password"
                     autoComplete="new-password"
                     minLength={CLAVE_MINIMA}
-                    hint={`Mínimo ${CLAVE_MINIMA} caracteres.`}
+                    placeholder={`Mín. ${CLAVE_MINIMA}`}
                     value={formData.password}
                     onChange={actualizar('password')}
                     required
@@ -66,6 +66,7 @@ const RegisterPage = () => {
                     {loading ? 'Creando cuenta…' : 'Crear cuenta'}
                 </Button>
             </form>
+            <BotonGoogle />
         </AuthLayout>
     );
 };

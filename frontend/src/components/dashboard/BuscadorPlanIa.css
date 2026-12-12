@@ -1,0 +1,320 @@
+.buscador-ia {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.buscador-ia__cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   Buscador de planes con IA
+   ========================================================================== */
+.buscador-ia {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.buscador-ia .card__header {
+  margin-bottom: 0;
+}
+
+.buscador-ia__bajada {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.buscador-ia__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+}
+
+.cupo-ia {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--pastel-celeste-borde);
+  border-radius: 999px;
+  background: var(--pastel-celeste);
+  color: var(--pastel-celeste-texto);
+  font-size: 0.8125rem;
+  white-space: nowrap;
+}
+
+.buscador-ia__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.buscador-ia__campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.buscador-ia__acciones {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.buscador-ia__progreso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+/* ----- Sugerencias del catálogo ----- */
+.sugerencias ul {
+  display: grid;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sugerencias li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.sugerencia {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  background: var(--bg-surface);
+  font: inherit;
+  text-align: left;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color var(--ease);
+}
+
+.sugerencia:hover {
+  background: var(--accent-soft);
+}
+
+.sugerencia:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.sugerencia:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.sugerencia__texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.875rem;
+}
+
+.sugerencia__texto strong {
+  font-weight: 600;
+}
+
+/* ----- Etiqueta de origen del plan ----- */
+.origen-tag {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  padding: 0 9px;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.origen-tag--curado {
+  border-color: var(--pastel-esmeralda-borde);
+  background: var(--pastel-esmeralda);
+  color: var(--accent-on-soft);
+}
+
+.origen-tag--ia {
+  border-color: var(--lavanda-borde);
+  background: linear-gradient(120deg, #eaf1fe, var(--lavanda-suave));
+  color: var(--lavanda-texto);
+}
+
+/* ----- Resultado ----- */
+.plan-ia {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.plan-ia__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.plan-ia__titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.plan-ia__avisos {
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+
+.plan-ia__anios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plan-ia__anios li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+  font-size: 0.875rem;
+}
+
+.plan-ia__detalle summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--accent);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.plan-ia__detalle summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.plan-ia__materias {
+  max-height: 360px;
+  margin: 4px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.plan-ia__materias li {
+  display: flex;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 0.875rem;
+}
+
+.plan-ia__materias li + li {
+  border-top: 1px solid var(--border-subtle);
+}
+
+.plan-ia__codigo {
+  flex-shrink: 0;
+  min-width: 40px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+}
+
+.plan-ia__materia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plan-ia__materia strong {
+  font-weight: 500;
+}
+
+.plan-ia__fuente {
+  font-size: 0.8125rem;
+}
+
+.plan-ia__fuente a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+}
+
+.plan-ia__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (max-width: 767px) {
+  .buscador-ia .card__header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .buscador-ia__campos {
+    grid-template-columns: 1fr;
+  }
+
+  .buscador-ia .segmented,
+  .buscador-ia .segmented-field {
+    width: 100%;
+  }
+
+  .buscador-ia .segmented__option {
+    flex: 1;
+    justify-content: center;
+    min-height: 40px;
+    white-space: normal;
+    text-align: center;
+  }
+
+  .buscador-ia__acciones .btn,
+  .plan-ia__acciones .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .plan-ia__header {
+    flex-direction: column;
+  }
+}

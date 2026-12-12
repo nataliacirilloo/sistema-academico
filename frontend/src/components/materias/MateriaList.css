@@ -1,9 +1,69 @@
 /* ==========================================================================
+   Pills de filtro rápido
+   ========================================================================== */
+.anio-pills {
+  display: flex;
+  gap: 6px;
+  margin: 0 -2px 14px;
+  padding: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.anio-pills::-webkit-scrollbar {
+  display: none;
+}
+
+.anio-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.8125rem;
+  font-weight: 550;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--ease),
+    border-color var(--ease),
+    color var(--ease);
+}
+
+.anio-pill:hover {
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.anio-pill.is-active {
+  border-color: var(--menta-borde);
+  background: var(--menta-suave);
+  color: var(--menta-texto);
+}
+
+.anio-pill__cuenta {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.anio-pill.is-active .anio-pill__cuenta {
+  color: inherit;
+}
+
+/* ==========================================================================
    Filtros
    ========================================================================== */
 .materia-filters {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) auto;
   align-items: end;
   gap: 12px;
   margin-bottom: 16px;
@@ -28,35 +88,107 @@
   padding-left: 36px;
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 767px) {
   .materia-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
   }
 
   .materia-filters__search {
     grid-column: 1 / -1;
   }
-}
 
-@media (max-width: 767px) {
-  .materia-filters {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .materia-filters__clear {
-    grid-column: 1 / -1;
+  .anio-pill {
+    min-height: 40px;
   }
 }
 
-@media (max-width: 419px) {
-  .materia-filters {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+/* ==========================================================================
+   Bloques plegables por año
+   ========================================================================== */
+.anios {
+  display: grid;
+  gap: 10px;
+}
 
-  .materia-filters .field:last-of-type {
-    grid-column: 1 / -1;
-  }
+.anio-bloque {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+}
+
+.anio-bloque__cabecera {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(48px, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--ease);
+}
+
+.anio-bloque__cabecera:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.anio-bloque__cabecera:disabled {
+  cursor: default;
+}
+
+.anio-bloque__cabecera:focus-visible {
+  outline: 2px solid var(--accent-ring);
+  outline-offset: -2px;
+}
+
+.anio-bloque__chevron {
+  color: var(--text-muted);
+  transform: rotate(-90deg);
+  transition: transform var(--ease);
+}
+
+.anio-bloque.is-abierto .anio-bloque__chevron {
+  transform: rotate(0deg);
+}
+
+.anio-bloque__titulo {
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.anio-bloque__cuenta {
+  color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.anio-bloque__barra {
+  justify-self: end;
+  width: min(160px, 100%);
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--menta-suave);
+}
+
+.anio-bloque__barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--menta), #3fb58a);
+  transition: width 400ms ease;
+}
+
+.anio-bloque.is-abierto .anio-bloque__cabecera {
+  border-bottom: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
 }
 
 /* ==========================================================================
@@ -72,8 +204,8 @@
   font-size: 0.875rem;
 }
 
-.materias-table th {
-  padding: 8px 12px;
+.materias-table thead th {
+  padding: 10px 16px;
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-muted);
   font-size: 0.75rem;
@@ -85,21 +217,40 @@
 }
 
 .materias-table td {
-  padding: 8px 12px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--border-subtle);
   vertical-align: middle;
 }
 
-.materias-table tbody tr:last-child td {
+.materias-table tbody:last-child tr:last-child td {
   border-bottom: 0;
 }
 
+/* Subtítulo de cada cuatrimestre dentro del año */
+.materias-grupo__titulo th {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--bg-subtle);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.materias-grupo__cuenta {
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
 .materia-row {
-  transition: background-color var(--ease);
+  transition: background-color 180ms ease;
 }
 
 .materia-row:hover {
-  background: var(--bg-subtle);
+  background: var(--bg-hover);
 }
 
 .materia-row.is-saving {
@@ -111,37 +262,57 @@
   color: var(--text-secondary);
 }
 
-.materias-table .col-anio,
-.materias-table .col-cuatrimestre {
-  width: 72px;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
 .materias-table .col-estado {
-  width: 168px;
+  width: 184px;
 }
 
 .materias-table .col-nota {
   width: 104px;
 }
 
+.materia-row__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
 .materia-row__nombre {
-  display: block;
   font-weight: 500;
   color: var(--text-primary);
 }
 
+/* Cuántas materias habilita aprobarla */
+.destraba {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border: 1px solid var(--lavanda-borde);
+  border-radius: 999px;
+  background: var(--lavanda-suave);
+  color: var(--lavanda-texto);
+  font-size: 0.6875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .materia-row__requisitos {
   display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-top: 2px;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 3px;
   font-size: 0.8125rem;
+  line-height: 1.4;
   color: var(--text-muted);
 }
 
-.materia-row__periodo-mobile,
+.materia-row__requisitos svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+
 .materia-row__nota-label {
   display: none;
 }
@@ -167,30 +338,6 @@
   font-weight: 550;
 }
 
-.estado-select.estado--aprobada,
-.estado-select.estado--cursando,
-.estado-select.estado--pendiente {
-  background-color: var(--bg-surface);
-}
-
-.estado-select.estado--aprobada {
-  color: var(--estado-aprobada-fg);
-  background-color: var(--estado-aprobada-bg);
-  border-color: var(--estado-aprobada-border);
-}
-
-.estado-select.estado--cursando {
-  color: var(--estado-cursando-fg);
-  background-color: var(--estado-cursando-bg);
-  border-color: var(--estado-cursando-border);
-}
-
-.estado-select.estado--pendiente {
-  color: var(--estado-pendiente-fg);
-  background-color: var(--estado-pendiente-bg);
-  border-color: var(--estado-pendiente-border);
-}
-
 .estado-select option {
   color: var(--text-primary);
   background: var(--bg-surface);
@@ -201,6 +348,32 @@
   min-height: 32px;
   padding: 0 8px;
   text-align: center;
+}
+
+/* En escritorio la nota se integra a la fila: la caja aparece al pasar el mouse o al enfocar */
+@media (min-width: 768px) {
+  .nota-input {
+    border-color: transparent;
+    background: transparent;
+    font-weight: 600;
+  }
+
+  .materia-row:hover .nota-input:not(:disabled) {
+    border-color: var(--border-subtle);
+    background: var(--bg-surface);
+  }
+
+  .nota-input:hover:not(:disabled) {
+    border-color: var(--border-strong);
+  }
+
+  .nota-input:disabled {
+    background: transparent;
+  }
+
+  .nota-input:disabled::placeholder {
+    color: var(--border-strong);
+  }
 }
 
 /* Sin flechas del input numérico: la nota se escribe */
@@ -233,13 +406,18 @@
     padding-bottom: 16px;
   }
 
+  .anio-bloque__cabecera {
+    min-height: 52px;
+    padding: 0 14px;
+  }
+
   .materias-table,
   .materias-table tbody {
     display: block;
   }
 
-  .materias-table thead {
-    display: none;
+  .materias-table {
+    padding: 4px 10px 12px;
   }
 
   .materias-table tbody {
@@ -247,13 +425,24 @@
     gap: 10px;
   }
 
+  .materias-grupo__titulo {
+    display: block;
+  }
+
+  .materias-grupo__titulo th {
+    display: block;
+    padding: 12px 2px 0;
+    border: 0;
+    background: transparent;
+  }
+
   .materia-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     grid-template-areas:
-      'codigo anio cuat'
-      'nombre nombre nombre'
-      'estado estado nota';
+      'codigo .'
+      'nombre nombre'
+      'estado nota';
     align-items: center;
     gap: 10px 8px;
     padding: 14px;
@@ -273,38 +462,17 @@
   }
 
   .materias-table .col-codigo,
-  .materias-table .col-anio,
-  .materias-table .col-cuatrimestre,
   .materias-table .col-estado,
   .materias-table .col-nota {
     width: auto;
   }
 
   .materias-table .col-codigo {
+    justify-self: start;
     grid-area: codigo;
     padding: 2px 8px;
     border-radius: var(--radius-sm);
     background: var(--bg-subtle);
-    font-size: 0.8125rem;
-  }
-
-  .materias-table .col-anio {
-    grid-area: anio;
-    text-align: right;
-  }
-
-  .materias-table .col-cuatrimestre {
-    grid-area: cuat;
-    text-align: right;
-  }
-
-  .materias-table .col-anio .num,
-  .materias-table .col-cuatrimestre .num {
-    display: none;
-  }
-
-  .materia-row__periodo-mobile {
-    display: inline;
     font-size: 0.8125rem;
   }
 
@@ -323,6 +491,7 @@
 
   .materias-table .col-nota {
     grid-area: nota;
+    justify-self: end;
     display: flex;
     align-items: center;
     gap: 8px;

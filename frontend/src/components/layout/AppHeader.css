@@ -2,8 +2,9 @@
   position: sticky;
   top: 0;
   z-index: 20;
-  background: rgba(250, 250, 249, 0.92);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: saturate(1.4) blur(10px);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
@@ -18,11 +19,34 @@
   padding: 0 24px;
 }
 
-.app-header__user {
+.app-header__title {
+  letter-spacing: -0.02em;
+}
+
+.app-header__derecha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.app-header__acciones {
   display: flex;
   align-items: center;
   gap: 8px;
+}
+
+.app-header__acciones .btn {
+  min-height: 36px;
+}
+
+.app-header__user {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
+  padding-left: 12px;
+  border-left: 1px solid var(--border-subtle);
 }
 
 .app-header__identity {
@@ -36,35 +60,68 @@
 
 .app-header__avatar {
   display: grid;
+  flex-shrink: 0;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid var(--pastel-esmeralda-borde);
   border-radius: 50%;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-on-soft);
   font-size: 0.75rem;
   font-weight: 600;
 }
 
 .app-header__name {
+  max-width: 160px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.app-header__user .btn--sm {
+  width: 36px;
+  min-height: 36px;
+  padding: 0;
+}
+
+@media (max-width: 1023px) {
+  .app-header__name {
+    display: none;
+  }
+}
+
 @media (max-width: 767px) {
   .app-header__inner {
     height: 56px;
-    padding: 0 16px;
+    padding: 0 12px 0 16px;
   }
 
-  .app-header__name,
-  .app-header__logout-label {
+  .app-header__derecha {
+    gap: 6px;
+  }
+
+  /* En celular las acciones muestran solo el ícono, con área táctil de 44px */
+  .app-header__acciones .btn {
+    width: 44px;
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .app-header__accion-texto {
     display: none;
   }
 
-  .app-header__user .btn {
-    min-width: 44px;
+  .app-header__user {
+    padding-left: 6px;
+  }
+
+  .app-header__identity {
+    display: none;
+  }
+
+  .app-header__user .btn--sm {
+    width: 44px;
     min-height: 44px;
   }
 }

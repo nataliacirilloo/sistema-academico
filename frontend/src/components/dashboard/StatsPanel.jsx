@@ -1,15 +1,77 @@
+import { Award, CircleCheck, NotebookPen, TrendingUp } from 'lucide-react';
 import Card from '../ui/Card';
 import YearProgressChart from './YearProgressChart';
-import { ESTADOS, ORDEN_ESTADOS } from '../../constants/estados';
+import { GRUPOS_GRAFICO, NOTA_MAXIMA } from '../../constants/estados';
 import { formatearPorcentaje, formatearPromedio } from '../../utils/formato';
+
+const TOTAL_KPIS = 4;
+
+/** Tarjeta de métrica: etiqueta, ícono en un chip pastel, número grande e indicador visual. */
+const Kpi = ({ etiqueta, icono, tono, valor, unidad, children }) => {
+    const Icono = icono;
+    return (
+        <Card as="article" className={`kpi kpi--${tono}`}>
+            <div className="kpi__cabecera">
+                <p className="kpi__etiqueta">{etiqueta}</p>
+                <span className="kpi__icono" aria-hidden="true">
+                    <Icono size={14} />
+                </span>
+            </div>
+            <p className="kpi__valor num">
+                {valor}
+                {unidad && <span className="kpi__unidad">{unidad}</span>}
+            </p>
+            <div className="kpi__indicador">{children}</div>
+        </Card>
+    );
+};
+
+/** Barra fina de avance. */
+const BarraKpi = ({ valor }) => (
+    <span className="kpi-barra" aria-hidden="true">
+        <span className="kpi-barra__relleno" style={{ width: `${valor}%` }} />
+    </span>
+);
+
+const contar = (materiasPorEstado, estados) => estados.reduce((suma, e) => suma + (materiasPorEstado[e] ?? 0), 0);
+
+/** Distribución de las materias en los 5 grupos del gráfico, en segmentos proporcionales. */
+const SegmentosEstado = ({ materiasPorEstado, total }) => (
+    <span className="kpi-segmentos" aria-hidden="true">
+        {GRUPOS_GRAFICO.map((grupo) => ({ grupo, cantidad: contar(materiasPorEstado, grupo.estados) }))
+            .filter(({ cantidad }) => cantidad > 0)
+            .map(({ grupo, cantidad }) => (
+                <span
+                    key={grupo.id}
+                    className="kpi-segmentos__parte"
+                    style={{
+                        flexGrow: cantidad / Math.max(total, 1),
+                        background: `linear-gradient(90deg, ${grupo.desde}, ${grupo.hasta})`,
+                    }}
+                />
+            ))}
+    </span>
+);
+
+/** Regla de 1 a 10 con las marcas llenas hasta el promedio. */
+const ReglaNota = ({ promedio }) => {
+    const llenas = promedio == null ? 0 : Math.round(promedio);
+    return (
+        <span className="kpi-regla" aria-hidden="true">
+            {Array.from({ length: NOTA_MAXIMA }, (_, i) => (
+                <span key={i} className={`kpi-regla__marca ${i < llenas ? 'is-llena' : ''}`} />
+            ))}
+        </span>
+    );
+};
 
 const StatsPanel = ({ dashboard, materias, loading }) => {
     if (loading || !dashboard) {
         return (
-            <div className="stats-grid" aria-busy="true" aria-label="Cargando métricas">
-                <div className="card stat-hero"><span className="skeleton skeleton--hero" /></div>
-                <div className="card stat-promedios"><span className="skeleton skeleton--block" /></div>
-                <div className="card stat-estados"><span className="skeleton skeleton--block" /></div>
+            <div className="kpi-grid" aria-busy="true" aria-label="Cargando métricas">
+                {Array.from({ length: TOTAL_KPIS }, (_, i) => (
+                    <div key={i} className="card kpi"><span className="skeleton skeleton--kpi" /></div>
+                ))}
             </div>
         );
     }
@@ -20,70 +82,30 @@ const StatsPanel = ({ dashboard, materias, loading }) => {
         totalMaterias,
         materiasPorEstado = {},
         promedioSinAplazos,
-        promedioConAplazos,
-        cantidadAplazos,
-        notaMinimaAprobacion,
     } = dashboard;
     const avance = Math.min(Math.max(porcentajeAvance ?? 0, 0), 100);
+    // Regularizadas o para rendir libre: el final es lo único que falta
+    const finales = contar(materiasPorEstado, ['CURSADA_APROBADA', 'RENDIR_LIBRE']);
 
     return (
         <>
-            <div className="stats-grid">
-                <Card as="section" className="stat-hero" aria-labelledby="avance-titulo">
-                    <p id="avance-titulo" className="eyebrow">Avance de la carrera</p>
-                    <p className="stat-hero__value num">
-                        {formatearPorcentaje(avance)}<span className="stat-hero__unit">%</span>
-                    </p>
-                    <div
-                        className="progress"
-                        role="progressbar"
-                        aria-valuenow={avance}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        aria-label="Porcentaje de materias aprobadas"
-                    >
-                        <span className="progress__fill" style={{ width: `${avance}%` }} />
-                    </div>
-                    <p className="stat-hero__caption">
-                        <span className="num">{materiasAprobadas}</span> de <span className="num">{totalMaterias}</span> materias aprobadas
-                    </p>
-                </Card>
-
-                <Card as="section" className="stat-promedios" aria-label="Promedios">
-                    <div className="stat-promedio">
-                        <p className="eyebrow">Promedio</p>
-                        <p className="stat-promedio__value num">{formatearPromedio(promedioSinAplazos)}</p>
-                        <p className="stat-promedio__caption">Sin aplazos</p>
-                    </div>
-                    <div className="stat-promedio">
-                        <p className="eyebrow">Con aplazos</p>
-                        <p className="stat-promedio__value num">{formatearPromedio(promedioConAplazos)}</p>
-                        <p className="stat-promedio__caption" title={`Una nota menor a ${notaMinimaAprobacion} cuenta como aplazo`}>
-                            <span className="num">{cantidadAplazos}</span> aplazo{cantidadAplazos === 1 ? '' : 's'}
-                        </p>
-                    </div>
-                </Card>
-
-                <Card as="section" className="stat-estados" aria-label="Materias por estado">
-                    <ul className="estado-tiles">
-                        {ORDEN_ESTADOS.map((estado) => {
-                            const { label, icon: Icono, className } = ESTADOS[estado];
-                            return (
-                                <li key={estado} className="estado-tile">
-                                    <span className={`estado-tile__icon ${className}`}>
-                                        <Icono size={16} aria-hidden="true" />
-                                    </span>
-                                    <span className="estado-tile__label">{label}</span>
-                                    <span className="estado-tile__count num">{materiasPorEstado[estado] ?? 0}</span>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                </Card>
-            </div>
+            <section className="kpi-grid" aria-label="Métricas de la carrera">
+                <Kpi etiqueta="Avance" icono={TrendingUp} tono="menta" valor={formatearPorcentaje(avance)} unidad="%">
+                    <BarraKpi valor={avance} />
+                </Kpi>
+                <Kpi etiqueta="Aprobadas" icono={CircleCheck} tono="celeste" valor={materiasAprobadas} unidad={`/ ${totalMaterias}`}>
+                    <SegmentosEstado materiasPorEstado={materiasPorEstado} total={totalMaterias} />
+                </Kpi>
+                <Kpi etiqueta="Promedio" icono={Award} tono="lavanda" valor={formatearPromedio(promedioSinAplazos)}>
+                    <ReglaNota promedio={promedioSinAplazos} />
+                </Kpi>
+                <Kpi etiqueta="Finales" icono={NotebookPen} tono="durazno" valor={finales}>
+                    <BarraKpi valor={totalMaterias > 0 ? (finales / totalMaterias) * 100 : 0} />
+                </Kpi>
+            </section>
 
             {materias?.length > 0 && (
-                <Card title="Avance por año" subtitle="Cantidad de materias en cada estado, por año del plan." className="chart-card">
+                <Card title="Por año" className="chart-card">
                     <YearProgressChart materias={materias} />
                 </Card>
             )}

@@ -2,6 +2,8 @@ package com.example.sistemaacademico.controller;
 
 import com.example.sistemaacademico.dto.AuthenticationRequest;
 import com.example.sistemaacademico.dto.AuthenticationResponse;
+import com.example.sistemaacademico.dto.GoogleLoginRequest;
+import jakarta.validation.Valid;
 import com.example.sistemaacademico.dto.RegisterRequest;
 import com.example.sistemaacademico.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -28,5 +30,10 @@ public class AuthController {
     public ResponseEntity<AuthenticationResponse> authenticate(
             @RequestBody AuthenticationRequest request) {
         return ResponseEntity.ok(authService.authenticate(request));
+    }
+
+    @PostMapping("/google")
+    public ResponseEntity<AuthenticationResponse> google(@Valid @RequestBody GoogleLoginRequest request) {
+        return ResponseEntity.ok(authService.authenticateWithGoogle(request.credential()));
     }
 }

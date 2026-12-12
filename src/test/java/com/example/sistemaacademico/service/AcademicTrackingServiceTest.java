@@ -57,19 +57,23 @@ class AcademicTrackingServiceTest {
     }
 
     @Test
-    void recalcularEstados_bloqueaSoloLasMateriasConCorrelativasSinAprobar() {
-        Materia base = materia(1L, EstadoMateria.PENDIENTE, null);
+    void recalcularEstados_habilitaConCorrelativasRegularesYBloqueaElResto() {
+        Materia base = materia(1L, EstadoMateria.HABILITADA, null);
         Materia aprobada = materia(2L, EstadoMateria.APROBADA, 8);
-        Materia dependeDeBase = materia(3L, EstadoMateria.PENDIENTE, null, base);
+        Materia regular = materia(6L, EstadoMateria.CURSADA_APROBADA, null);
+        Materia dependeDeBase = materia(3L, EstadoMateria.HABILITADA, null, base);
         Materia dependeDeAprobada = materia(4L, EstadoMateria.BLOQUEADA, null, aprobada);
+        Materia dependeDeRegular = materia(7L, EstadoMateria.BLOQUEADA, null, regular);
         Materia cursando = materia(5L, EstadoMateria.CURSANDO, null, base);
 
-        service.recalcularEstados(List.of(base, aprobada, dependeDeBase, dependeDeAprobada, cursando));
+        service.recalcularEstados(List.of(base, aprobada, regular, dependeDeBase, dependeDeAprobada,
+                dependeDeRegular, cursando));
 
-        assertEquals(EstadoMateria.PENDIENTE, base.getEstado());
+        assertEquals(EstadoMateria.HABILITADA, base.getEstado());
         assertEquals(EstadoMateria.APROBADA, aprobada.getEstado());
         assertEquals(EstadoMateria.BLOQUEADA, dependeDeBase.getEstado());
-        assertEquals(EstadoMateria.PENDIENTE, dependeDeAprobada.getEstado());
+        assertEquals(EstadoMateria.HABILITADA, dependeDeAprobada.getEstado());
+        assertEquals(EstadoMateria.HABILITADA, dependeDeRegular.getEstado());
         assertEquals(EstadoMateria.CURSANDO, cursando.getEstado());
     }
 
@@ -83,12 +87,40 @@ class AcademicTrackingServiceTest {
 
     @Test
     void actualizarMateria_noPermiteCursarConCorrelativasPendientes() {
-        Materia base = materia(1L, EstadoMateria.PENDIENTE, null);
+        Materia base = materia(1L, EstadoMateria.HABILITADA, null);
         Materia avanzada = materia(2L, EstadoMateria.BLOQUEADA, null, base);
         when(materiaRepository.findByIdAndCarrera_Usuario_Id(2L, USUARIO_ID)).thenReturn(Optional.of(avanzada));
 
         assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(2L,
                 new ActualizarMateriaRequest(EstadoMateria.CURSANDO)));
+    }
+
+    @Test
+    void actualizarMateria_noPermiteAprobarConCorrelativasSoloRegularizadas() {
+        Materia base = materia(1L, EstadoMateria.CURSADA_APROBADA, null);
+        Materia avanzada = materia(2L, EstadoMateria.HABILITADA, null, base);
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(2L, USUARIO_ID)).thenReturn(Optional.of(avanzada));
+
+        assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(2L,
+                new ActualizarMateriaRequest(EstadoMateria.APROBADA, 8)));
+    }
+
+    @Test
+    void actualizarMateria_rechazaNotaFueraDeAprobada() {
+        Materia materia = materia(1L, EstadoMateria.HABILITADA, null);
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(1L, USUARIO_ID)).thenReturn(Optional.of(materia));
+
+        assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(1L,
+                new ActualizarMateriaRequest(EstadoMateria.CURSADA_APROBADA, 7)));
+    }
+
+    @Test
+    void actualizarMateria_noPermiteAsignarBloqueadaAMano() {
+        Materia materia = materia(1L, EstadoMateria.HABILITADA, null);
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(1L, USUARIO_ID)).thenReturn(Optional.of(materia));
+
+        assertThrows(BusinessRuleException.class, () -> service.actualizarMateria(1L,
+                new ActualizarMateriaRequest(EstadoMateria.BLOQUEADA)));
     }
 
     @Test
@@ -110,6 +142,23 @@ class AcademicTrackingServiceTest {
 
         assertEquals(EstadoMateria.CURSANDO, materia.getEstado());
         assertNull(materia.getNota());
+        assertNull(materia.getFechaAprobacion());
+    }
+
+    @Test
+    void actualizarMateria_alAprobarRegistraLaFechaSinPisarLaAnterior() {
+        Materia nueva = materia(1L, EstadoMateria.CURSANDO, null);
+        Materia previa = materia(2L, EstadoMateria.APROBADA, 7);
+        previa.setFechaAprobacion(java.time.LocalDate.of(2024, 7, 10));
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(1L, USUARIO_ID)).thenReturn(Optional.of(nueva));
+        when(materiaRepository.findByIdAndCarrera_Usuario_Id(2L, USUARIO_ID)).thenReturn(Optional.of(previa));
+        when(materiaRepository.findByCarreraId(CARRERA_ID)).thenReturn(List.of(nueva, previa));
+
+        service.actualizarMateria(1L, new ActualizarMateriaRequest(EstadoMateria.APROBADA, 8));
+        service.actualizarMateria(2L, new ActualizarMateriaRequest(EstadoMateria.APROBADA, 9));
+
+        assertEquals(java.time.LocalDate.now(), nueva.getFechaAprobacion());
+        assertEquals(java.time.LocalDate.of(2024, 7, 10), previa.getFechaAprobacion());
     }
 
     @Test
@@ -117,7 +166,7 @@ class AcademicTrackingServiceTest {
         List<Materia> materias = List.of(
                 materia(1L, EstadoMateria.APROBADA, 8),
                 materia(2L, EstadoMateria.APROBADA, 6),
-                materia(3L, EstadoMateria.PENDIENTE, 2),
+                materia(3L, EstadoMateria.HABILITADA, null),
                 materia(4L, EstadoMateria.BLOQUEADA, null));
         when(carreraRepository.findFirstByUsuarioIdOrderByIdDesc(USUARIO_ID)).thenReturn(Optional.of(carrera));
         when(materiaRepository.findByCarreraId(CARRERA_ID)).thenReturn(materias);
@@ -127,8 +176,8 @@ class AcademicTrackingServiceTest {
         assertEquals(4, dashboard.getTotalMaterias());
         assertEquals(50.0, dashboard.getPorcentajeAvance());
         assertEquals(7.0, dashboard.getPromedioSinAplazos());
-        assertEquals(5.33, dashboard.getPromedioConAplazos());
-        assertEquals(1, dashboard.getCantidadAplazos());
+        assertEquals(7.0, dashboard.getPromedioConAplazos());
+        assertEquals(0, dashboard.getCantidadAplazos());
         assertEquals(2L, dashboard.getMateriasPorEstado().get(EstadoMateria.APROBADA));
         assertEquals(0L, dashboard.getMateriasPorEstado().get(EstadoMateria.CURSANDO));
         assertEquals("Sistemas", dashboard.getCarrera());

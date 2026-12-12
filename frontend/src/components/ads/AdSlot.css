@@ -1,0 +1,96 @@
+/* La altura se reserva antes de que cargue el anuncio: el contenido de abajo no se mueve */
+.ad-slot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  contain: layout;
+}
+
+.ad-slot__label {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ad-slot__content {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--bg-subtle);
+}
+
+.ad-slot--banner .ad-slot__content {
+  height: 90px;
+}
+
+.ad-slot--rectangle .ad-slot__content {
+  max-width: 336px;
+  height: 280px;
+  margin: 0 auto;
+}
+
+.ad-slot--sidebar .ad-slot__content {
+  height: 600px;
+}
+
+.ad-slot__adsense {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ad-slot__vacio {
+  padding: 0 16px;
+  font-size: 0.8125rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.ad-slot__auspiciante {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  padding: 12px 16px;
+  color: var(--text-primary);
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.ad-slot__auspiciante:hover {
+  text-decoration: none;
+  background: var(--bg-muted);
+}
+
+.ad-slot__auspiciante img {
+  max-height: 100%;
+  width: auto;
+  object-fit: contain;
+}
+
+.ad-slot__auspiciante span {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.875rem;
+}
+
+@media (max-width: 767px) {
+  .ad-slot--banner .ad-slot__content {
+    height: 100px;
+  }
+
+  /* En mobile la columna lateral pasa debajo del contenido con formato rectángulo */
+  .ad-slot--sidebar .ad-slot__content {
+    max-width: 336px;
+    height: 280px;
+    margin: 0 auto;
+  }
+}

@@ -1,6 +1,8 @@
 package com.example.sistemaacademico.service;
 
 import com.example.sistemaacademico.dto.ImportacionPlanResponse;
+import com.example.sistemaacademico.dto.MateriaPlanBase;
+import com.example.sistemaacademico.dto.PlanBase;
 import com.example.sistemaacademico.entity.Carrera;
 import com.example.sistemaacademico.entity.EstadoMateria;
 import com.example.sistemaacademico.entity.Materia;
@@ -54,6 +56,7 @@ public class PlanEstudioService {
     private final CarreraRepository carreraRepository;
     private final CurrentUserService currentUserService;
     private final AcademicTrackingService academicTrackingService;
+    private final CatalogoPlanes catalogoPlanes;
 
     private record FilaPlan(int numero, int anio, int cuatrimestre, String codigo, String nombre,
                             List<String> correlativas) {
@@ -71,6 +74,24 @@ public class PlanEstudioService {
 
         Usuario usuario = currentUserService.getCurrentUser();
         Carrera carrera = obtenerOCrearCarrera(usuario, nombreCarrera);
+        return sincronizarMaterias(carrera, filas);
+    }
+
+    /**
+     * Copia un plan precargado a la cuenta del usuario (o lo actualiza si ya lo tenía).
+     */
+    @Transactional
+    public ImportacionPlanResponse importarPlanBase(String slug) {
+        PlanBase plan = catalogoPlanes.obtener(slug);
+        List<FilaPlan> filas = new ArrayList<>();
+        for (int i = 0; i < plan.materias().size(); i++) {
+            MateriaPlanBase materia = plan.materias().get(i);
+            filas.add(new FilaPlan(i + 1, materia.anio(), materia.cuatrimestre(), materia.codigo(),
+                    materia.nombre(), materia.correlativas()));
+        }
+
+        Usuario usuario = currentUserService.getCurrentUser();
+        Carrera carrera = obtenerOCrearCarrera(usuario, plan.nombreCarrera());
         return sincronizarMaterias(carrera, filas);
     }
 
@@ -212,7 +233,7 @@ public class PlanEstudioService {
                 materia.setCarrera(carrera);
                 materia.setCodigo(fila.codigo());
                 materia.setCreditos(CREDITOS_POR_DEFECTO);
-                materia.setEstado(EstadoMateria.PENDIENTE);
+                materia.setEstado(EstadoMateria.HABILITADA);
                 creadas++;
             }
             materia.setNombre(fila.nombre());

@@ -37,6 +37,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
+    @ExceptionHandler(LimiteDiarioException.class)
+    public ProblemDetail handleLimiteDiario(LimiteDiarioException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.getMessage());
+    }
+
+    @ExceptionHandler(ServicioNoDisponibleException.class)
+    public ProblemDetail handleServicioNoDisponible(ServicioNoDisponibleException ex) {
+        if (ex.getCause() != null) {
+            logger.warn("Fallo de un servicio externo: " + ex.getCause().getMessage());
+        }
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, ex.getMessage());
+    }
+
+    @ExceptionHandler(CredencialGoogleException.class)
+    public ProblemDetail handleCredencialGoogle(CredencialGoogleException ex) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    }
+
     @ExceptionHandler(AuthenticationException.class)
     public ProblemDetail handleAuthentication(AuthenticationException ex) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, "Email o contraseña incorrectos.");
@@ -68,8 +86,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
             @NonNull HttpStatusCode status,
             @NonNull WebRequest request) {
         return ResponseEntity.badRequest().body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST,
-                "El cuerpo de la petición no es válido: el estado debe ser PENDIENTE, CURSANDO o APROBADA "
-                        + "y la nota un número entero."));
+                "El cuerpo de la petición no es válido: revisá el estado, la nota (número entero) y los horarios."));
     }
 
     @Override

@@ -16,11 +16,14 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -29,6 +32,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -75,7 +79,7 @@ class PlanEstudioIntegrationTest {
 
         // Correlativas evaluadas desde la importación
         String materias = contenido(get("/api/materias"), ana);
-        assertEstado(materias, "01", "PENDIENTE");
+        assertEstado(materias, "01", "HABILITADA");
         assertEstado(materias, "03", "BLOQUEADA");
         assertEstado(materias, "04", "BLOQUEADA");
         long mat1 = idDe(materias, "01");
@@ -88,20 +92,20 @@ class PlanEstudioIntegrationTest {
         mockMvc.perform(delete("/api/materias/" + mat1).header("Authorization", "Bearer " + beto))
                 .andExpect(status().isNotFound());
 
-        // Notas: rango, coherencia con el estado y aplazos
+        // Notas: rango y solo en materias aprobadas
         actualizar(ana, mat1, "{\"estado\":\"APROBADA\",\"nota\":11}").andExpect(status().isBadRequest());
         actualizar(ana, mat1, "{\"estado\":\"APROBADA\",\"nota\":7.5}").andExpect(status().isBadRequest());
         actualizar(ana, mat1, "{\"estado\":\"APROBADA\",\"nota\":2}").andExpect(status().isBadRequest());
         actualizar(ana, mat1, "{\"estado\":\"BLOQUEADA\"}").andExpect(status().isBadRequest());
-        actualizar(ana, prog1, "{\"nota\":2}").andExpect(status().isOk())
-                .andExpect(jsonPath("$.estado").value("PENDIENTE"));
+        actualizar(ana, prog1, "{\"nota\":2}").andExpect(status().isBadRequest());
+        actualizar(ana, prog1, "{\"estado\":\"CURSADA_APROBADA\",\"nota\":7}").andExpect(status().isBadRequest());
         mockMvc.perform(put("/api/materias/" + mat1 + "/estado").header("Authorization", "Bearer " + ana)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"estado\":\"APROBADA\",\"nota\":8}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nota").value(8));
 
         materias = contenido(get("/api/materias"), ana);
-        assertEstado(materias, "03", "PENDIENTE");
+        assertEstado(materias, "03", "HABILITADA");
         assertEstado(materias, "04", "BLOQUEADA");
         long prog2 = idDe(materias, "04");
         actualizar(ana, prog2, "{\"estado\":\"CURSANDO\"}").andExpect(status().isBadRequest());
@@ -111,8 +115,8 @@ class PlanEstudioIntegrationTest {
                 .andExpect(jsonPath("$.totalMaterias").value(4))
                 .andExpect(jsonPath("$.porcentajeAvance").value(25.0))
                 .andExpect(jsonPath("$.promedioSinAplazos").value(8.0))
-                .andExpect(jsonPath("$.promedioConAplazos").value(5.0))
-                .andExpect(jsonPath("$.cantidadAplazos").value(1))
+                .andExpect(jsonPath("$.promedioConAplazos").value(8.0))
+                .andExpect(jsonPath("$.cantidadAplazos").value(0))
                 .andExpect(jsonPath("$.materiasPorEstado.APROBADA").value(1))
                 .andExpect(jsonPath("$.materiasPorEstado.BLOQUEADA").value(1));
 
@@ -140,7 +144,7 @@ class PlanEstudioIntegrationTest {
         mockMvc.perform(delete("/api/materias/" + prog1).header("Authorization", "Bearer " + ana))
                 .andExpect(status().isNoContent());
         materias = contenido(get("/api/materias"), ana);
-        assertEstado(materias, "05", "PENDIENTE");
+        assertEstado(materias, "05", "HABILITADA");
 
         // Archivo que no es Excel
         mockMvc.perform(multipart("/api/plan/upload")
@@ -176,6 +180,67 @@ class PlanEstudioIntegrationTest {
                                 + "\",\"password\":\"clave-de-prueba\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("El email ya está registrado."));
+    }
+
+    @Test
+    void planesPrecargados_sonPublicosYReimportarConservaElProgreso() throws Exception {
+        String slug = "ingenieria-sistemas-informaticos-uai";
+
+        // Catálogo y detalle sin sesión
+        mockMvc.perform(get("/api/planes-base")).andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.slug == '" + slug + "')].cantidadMaterias").value(51));
+        mockMvc.perform(get("/api/planes-base/" + slug)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.materias", hasSize(51)))
+                .andExpect(jsonPath("$.fuente").exists());
+        mockMvc.perform(get("/api/planes-base/no-existe")).andExpect(status().isNotFound());
+
+        // Importar sí requiere sesión
+        mockMvc.perform(post("/api/planes-base/" + slug + "/importar")).andExpect(status().isUnauthorized());
+
+        String token = registrar("Dana");
+        mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.carrera").value("Ingeniería en Sistemas Informáticos (UAI)"))
+                .andExpect(jsonPath("$.materiasCreadas").value(51));
+
+        String materias = contenido(get("/api/materias"), token);
+        assertEstado(materias, "01", "HABILITADA");
+        assertEstado(materias, "06", "BLOQUEADA");
+        assertEquals(List.of(List.of("38", "39", "41")),
+                JsonPath.read(materias, "$[?(@.codigo == '47')].correlativas"));
+        actualizar(token, idDe(materias, "01"), "{\"estado\":\"APROBADA\",\"nota\":9}")
+                .andExpect(status().isOk());
+
+        // Volver a importarlo conserva el progreso
+        mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.materiasCreadas").value(0));
+        assertEstado(contenido(get("/api/materias"), token), "01", "APROBADA");
+    }
+
+    @Test
+    void plantillaExcel_esPublicaYElImportadorLaAcepta() throws Exception {
+        byte[] plantilla = mockMvc.perform(get("/api/planes/plantilla-excel"))
+                .andExpect(status().isOk())
+                .andExpect(header()
+                        .string("Content-Disposition", containsString("plantilla-plan-de-estudios.xlsx")))
+                .andReturn().getResponse().getContentAsByteArray();
+
+        try (Workbook workbook = new XSSFWorkbook(new ByteArrayInputStream(plantilla))) {
+            Row header = workbook.getSheetAt(0).getRow(0);
+            List<String> columnas = new ArrayList<>();
+            header.forEach(celda -> columnas.add(celda.getStringCellValue()));
+            assertEquals(List.of("Año", "Cuatrimestre", "Código", "Materia", "Correlativas"), columnas);
+        }
+
+        String token = registrar("Eli");
+        mockMvc.perform(multipart("/api/plan/upload")
+                        .file(new MockMultipartFile("file", "plantilla.xlsx", "application/octet-stream", plantilla))
+                        .param("carrera", "Desde plantilla")
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.materiasCreadas").value(6))
+                .andExpect(jsonPath("$.advertencias", hasSize(0)));
     }
 
     // ---------------------------------------------------------------- helpers

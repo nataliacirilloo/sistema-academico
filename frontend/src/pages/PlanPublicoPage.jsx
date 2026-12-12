@@ -83,11 +83,8 @@ const PlanPublicoPage = () => {
                         <header className="plan-publico__header">
                             <p className="eyebrow">{datosDelPlan(datos)}</p>
                             <h1>Plan de estudios de {datos.nombre}</h1>
-                            <p className="text-secondary">{datos.descripcion}</p>
                             {!esCurado(datos) && (
-                                <Banner tone="warning" title="Plan generado automáticamente con IA">
-                                    Puede tener errores en códigos o correlativas. Revisalo con el plan oficial de tu facultad.
-                                </Banner>
+                                <Banner tone="warning">Generado con Gemini: revisalo con el plan oficial</Banner>
                             )}
                             <dl className="plan-datos">
                                 {datos.titulo && <div><dt>Título</dt><dd>{datos.titulo}</dd></div>}
@@ -156,9 +153,6 @@ const SeguirCarrera = ({ plan }) => {
         <section className="card seguir-carrera" aria-label="Seguir esta carrera">
             <div>
                 <h2>Seguí tu avance en esta carrera</h2>
-                <p className="text-secondary">
-                    Marcá materias aprobadas y en curso: las correlativas se destraban solas y el promedio se calcula al instante.
-                </p>
                 {error && <Banner tone="error">{error}</Banner>}
             </div>
             <div className="seguir-carrera__acciones">

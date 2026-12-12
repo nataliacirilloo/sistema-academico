@@ -43,45 +43,6 @@
   flex-wrap: wrap;
 }
 
-/* Anillo de progreso */
-.progreso-radial {
-  position: relative;
-  display: grid;
-  flex-shrink: 0;
-  place-items: center;
-}
-
-.progreso-radial svg {
-  position: absolute;
-  inset: 0;
-}
-
-.progreso-radial__pista {
-  fill: none;
-  stroke: var(--accent-soft);
-}
-
-.progreso-radial__valor {
-  fill: none;
-  stroke: var(--accent-vivo);
-  stroke-linecap: round;
-  transition: stroke-dashoffset 600ms ease;
-}
-
-.progreso-radial__texto {
-  position: relative;
-  font-size: 1rem;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: var(--text-primary);
-}
-
-.progreso-radial__unidad {
-  margin-left: 1px;
-  font-size: 0.6875rem;
-  color: var(--text-secondary);
-}
-
 /* ==========================================================================
    KPIs
    ========================================================================== */
@@ -222,13 +183,19 @@
 }
 
 @media (max-width: 1023px) {
-  .kpi-grid {
+  /* ==========================================================================
+   KPIs
+   ========================================================================== */
+.kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (max-width: 767px) {
-  .kpi-grid {
+  /* ==========================================================================
+   KPIs
+   ========================================================================== */
+.kpi-grid {
     gap: 12px;
   }
 
@@ -366,8 +333,93 @@
   gap: 8px;
 }
 
-.importar-plan__pestanias {
-  align-self: flex-start;
+/* Importar plan: tarjetas de origen (Gemini, Excel, verificados) */
+.origen-plan {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.origen-plan__opcion {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 92px;
+  padding: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  background: var(--bg-surface);
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+}
+
+.origen-plan__opcion input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.origen-plan__opcion:hover {
+  border-color: var(--border-strong);
+}
+
+.origen-plan__opcion:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.origen-plan__icono {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+}
+
+.origen-plan__opcion.is-active {
+  color: var(--text-primary);
+}
+
+.origen-plan__opcion--gemini.is-active {
+  border-color: var(--lavanda);
+  background: linear-gradient(135deg, #eaf1fe, var(--lavanda-suave) 60%, #fcecef);
+}
+
+.origen-plan__opcion--menta.is-active {
+  border-color: var(--menta);
+  background: var(--menta-suave);
+}
+
+.origen-plan__opcion--menta .origen-plan__icono {
+  background: var(--menta-suave);
+  color: var(--menta-texto);
+}
+
+.origen-plan__opcion--menta.is-active .origen-plan__icono,
+.origen-plan__opcion--celeste.is-active .origen-plan__icono,
+.origen-plan__opcion--gemini.is-active .origen-plan__icono {
+  background: var(--bg-surface);
+}
+
+.origen-plan__opcion--gemini .origen-plan__icono {
+  background: var(--lavanda-suave);
+}
+
+.origen-plan__opcion--celeste.is-active {
+  border-color: var(--celeste);
+  background: var(--celeste-suave);
+}
+
+.origen-plan__opcion--celeste .origen-plan__icono {
+  background: var(--celeste-suave);
+  color: var(--celeste-texto);
 }
 
 .segmented-field {
@@ -489,14 +541,14 @@
     flex: 1;
   }
 
-  .importar-plan__pestanias {
-    display: flex;
-    align-self: stretch;
+  .origen-plan {
+    gap: 8px;
   }
 
-  .importar-plan__pestanias .segmented__option {
-    flex: 1;
-    justify-content: center;
+  .origen-plan__opcion {
+    min-height: 80px;
+    padding: 10px 6px;
+    font-size: 0.875rem;
   }
 }
 

@@ -24,6 +24,13 @@
   margin-bottom: 0;
 }
 
+.buscador-ia__marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.875rem;
+}
+
 .cupo-ia {
   display: inline-flex;
   align-items: center;
@@ -146,9 +153,9 @@
 }
 
 .origen-tag--ia {
-  border-color: var(--pastel-durazno-borde);
-  background: var(--pastel-durazno);
-  color: var(--pastel-durazno-texto);
+  border-color: var(--lavanda-borde);
+  background: linear-gradient(120deg, #eaf1fe, var(--lavanda-suave));
+  color: var(--lavanda-texto);
 }
 
 /* ----- Resultado ----- */

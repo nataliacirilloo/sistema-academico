@@ -899,9 +899,9 @@ select.control {
   gap: 10px;
   min-height: 148px;
   padding: 20px 16px;
-  border: 1.5px dashed var(--border-punteado);
+  border: 1.5px dashed var(--menta);
   border-radius: var(--radius-lg);
-  background: #fbfdfc;
+  background: linear-gradient(160deg, var(--menta-suave), #f4fbf8);
   text-align: center;
   cursor: pointer;
   transition:
@@ -910,8 +910,8 @@ select.control {
 }
 
 .dropzone:hover {
-  border-color: var(--accent-vivo);
-  background: var(--bg-hover);
+  border-color: var(--accent);
+  background: var(--menta-suave);
 }
 
 .dropzone.is-dragging {
@@ -934,12 +934,11 @@ select.control {
 .dropzone__icon {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid var(--pastel-esmeralda-borde);
-  border-radius: 50%;
-  background: var(--accent-soft);
-  color: var(--accent-on-soft);
+  width: 56px;
+  height: 56px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, var(--menta), var(--accent));
+  color: #fff;
   transition: transform 200ms ease;
 }
 
@@ -965,6 +964,76 @@ select.control {
 /* El clic lo recibe la zona entera (es un <label>); el botón es solo la señal visual */
 .dropzone__boton {
   pointer-events: none;
+}
+
+.dropzone--gemini {
+  border-color: var(--lavanda);
+  background: linear-gradient(135deg, #eaf1fe, var(--lavanda-suave) 60%, #fcecef);
+}
+
+.dropzone--gemini:hover {
+  border-color: #8a6af0;
+  background: linear-gradient(135deg, #e0ebfd, #e7dfff 60%, #fbe3e8);
+}
+
+.dropzone--gemini .dropzone__icon {
+  background: linear-gradient(135deg, #4285f4, #9b72cb 60%, #d96570);
+}
+
+/* Anillo de progreso (panel, landing y login) */
+.progreso-radial {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+.progreso-radial svg {
+  position: absolute;
+  inset: 0;
+}
+
+.progreso-radial__pista {
+  fill: none;
+  stroke: var(--accent-soft);
+}
+
+.progreso-radial__valor {
+  fill: none;
+  stroke: var(--accent-vivo);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 600ms ease;
+}
+
+.progreso-radial__texto {
+  position: relative;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+
+.progreso-radial__unidad {
+  margin-left: 1px;
+  font-size: 0.6875rem;
+  color: var(--text-secondary);
+}
+
+/* Isotipo de Gemini */
+.logo-gemini {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  line-height: 1;
+}
+
+.logo-gemini svg {
+  flex-shrink: 0;
+}
+
+.logo-gemini__nombre {
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 /* ==========================================================================

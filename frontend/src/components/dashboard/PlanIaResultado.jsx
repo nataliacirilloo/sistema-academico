@@ -7,6 +7,7 @@ import { anioEnPalabras } from '../../constants/sitio';
 import { datosDelPlan, esCurado } from '../../constants/planes';
 import Banner from '../ui/Banner';
 import Button from '../ui/Button';
+import LogoGemini from '../ui/LogoGemini';
 
 function contarPorAnio(materias) {
     const conteo = new Map();
@@ -45,8 +46,6 @@ const PlanIaResultado = ({ plan, desdeCatalogo, carreras, onImported }) => {
         }
     };
 
-    const origen = curado ? 'Verificado' : 'IA';
-
     return (
         <section className="plan-ia" aria-label={`Plan encontrado: ${plan.nombre}`}>
             <header className="plan-ia__header">
@@ -59,7 +58,11 @@ const PlanIaResultado = ({ plan, desdeCatalogo, carreras, onImported }) => {
                         {desdeCatalogo && !curado && <> · catálogo</>}
                     </p>
                 </div>
-                <span className={`origen-tag ${curado ? 'origen-tag--curado' : 'origen-tag--ia'}`}>{origen}</span>
+                {curado ? (
+                    <span className="origen-tag origen-tag--curado">Verificado</span>
+                ) : (
+                    <span className="origen-tag origen-tag--ia"><LogoGemini size={12} conNombre /></span>
+                )}
             </header>
 
             {!curado && (

@@ -7,6 +7,7 @@ import { datosDelPlan, esCurado } from '../../constants/planes';
 import Banner from '../ui/Banner';
 import Button from '../ui/Button';
 import Input from '../ui/Input';
+import LogoGemini from '../ui/LogoGemini';
 import ZonaArchivo from '../ui/ZonaArchivo';
 import PlanIaResultado from './PlanIaResultado';
 import './BuscadorPlanIa.css';
@@ -112,7 +113,7 @@ const BuscadorPlanIa = ({ carreras, onImported }) => {
     };
 
     return (
-        <section className="buscador-ia" aria-label="Buscar con IA">
+        <section className="buscador-ia" aria-label="Buscar con Gemini">
             <div className="buscador-ia__cabecera">
                 <fieldset className="segmented-field" aria-label="Buscar por">
                     <div className="segmented">
@@ -126,16 +127,18 @@ const BuscadorPlanIa = ({ carreras, onImported }) => {
                         </label>
                     </div>
                 </fieldset>
+                <span className="buscador-ia__marca">
+                    <LogoGemini size={16} conNombre />
                     {habilitada && (
-                    <span className="cupo-ia num" title="Consultas con IA disponibles hoy" aria-label={`${disponibles} de ${estado.data.limiteDiario} consultas disponibles hoy`}>
-                        <Sparkles size={14} aria-hidden="true" />
-                        {disponibles}/{estado.data.limiteDiario}
-                    </span>
-                )}
+                        <span className="cupo-ia num" title="Consultas disponibles hoy" aria-label={`${disponibles} de ${estado.data.limiteDiario} consultas disponibles hoy`}>
+                            {disponibles}/{estado.data.limiteDiario}
+                        </span>
+                    )}
+                </span>
                 </div>
 
             {estado.data && !habilitada && (
-                <Banner tone="info">IA desactivada</Banner>
+                <Banner tone="info">Gemini no está disponible</Banner>
             )}
 
             {modo === 'buscar' ? (
@@ -168,9 +171,11 @@ const BuscadorPlanIa = ({ carreras, onImported }) => {
                                                 <strong>{plan.nombre}</strong>
                                                 <span className="text-muted">{datosDelPlan(plan)}</span>
                                             </span>
-                                            <span className={`origen-tag ${esCurado(plan) ? 'origen-tag--curado' : 'origen-tag--ia'}`}>
-                                                {esCurado(plan) ? 'Verificado' : 'IA'}
-                                            </span>
+                                            {esCurado(plan) ? (
+                                                <span className="origen-tag origen-tag--curado">Verificado</span>
+                                            ) : (
+                                                <span className="origen-tag origen-tag--ia"><LogoGemini size={12} conNombre /></span>
+                                            )}
                                         </button>
                                     </li>
                                 ))}
@@ -191,6 +196,7 @@ const BuscadorPlanIa = ({ carreras, onImported }) => {
                         archivo={archivo}
                         icono={FileText}
                         titulo="PDF"
+                        className="dropzone--gemini"
                         onArchivo={elegirPdf}
                     />
                     <div className="buscador-ia__acciones">

@@ -4,7 +4,7 @@ Eska es una aplicación web para seguir el avance de una carrera universitaria m
 
 ## Funcionalidades
 
-- **Planes verificados** con materias, cuatrimestres y correlativas listos para usar en un clic. Hoy incluye Ingeniería en Sistemas Informáticos (UAI, Plan T109) y la Licenciatura en Gestión de Tecnología Informática (UAI, Plan T7-17).
+- **Planes verificados** con materias, cuatrimestres y correlativas listos para usar en un clic. Hoy incluye Ingeniería en Sistemas Informáticos (UAI, Plan T1-23) y la Licenciatura en Gestión de Tecnología Informática (UAI, Plan T7-17).
 - **Buscador de planes con IA** (Google Gemini): encuentra el plan de cualquier carrera y universidad en la web oficial, o lo lee del PDF que publica la facultad. El resultado se valida, se muestra para revisarlo y queda en un catálogo compartido para que nadie repita la consulta. Cada usuario tiene un límite diario de consultas.
 - **Importación desde Excel** para cualquier otra carrera, con una plantilla descargable que tiene el formato exacto del importador. Al reimportar se actualizan las materias por código y se conservan los estados y las notas.
 - **Estados de cursada**: `APROBADA` (final aprobado, única con nota), `CURSADA_APROBADA` (regular, falta el final), `CURSANDO`, `RECUPERATORIO`, `RENDIR_LIBRE`, `PROXIMO_CUATRIMESTRE`, y dos calculados: `HABILITADA` y `BLOQUEADA`.
@@ -132,7 +132,7 @@ Cada plan es un JSON en `src/main/resources/planes/` con este formato:
   "nombre": "Ingeniería en Sistemas Informáticos",
   "universidad": "Universidad Abierta Interamericana",
   "sigla": "UAI",
-  "plan": "Plan T109",
+  "plan": "Plan T1-23",
   "titulo": "Ingeniero en Sistemas Informáticos",
   "tituloIntermedio": "Analista de Sistemas Informáticos",
   "duracionAnios": 5,
@@ -140,7 +140,7 @@ Cada plan es un JSON en `src/main/resources/planes/` con este formato:
   "fuente": "https://…",
   "notas": ["…"],
   "materias": [
-    { "codigo": "01", "nombre": "Programación Estructurada", "anio": 1, "cuatrimestre": 1, "correlativas": [] }
+    { "codigo": "01", "nombre": "Introducción a los Algoritmos y la Programación", "anio": 1, "cuatrimestre": 1, "correlativas": [] }
   ]
 }
 ```

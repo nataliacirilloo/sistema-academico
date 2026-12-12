@@ -24,8 +24,8 @@ class PlanBaseCatalogoTest {
         assertTrue(slugs.contains("licenciatura-gestion-tecnologia-informatica-uai"));
 
         PlanBase sistemas = catalogo.obtener("ingenieria-sistemas-informaticos-uai");
-        assertEquals(52, sistemas.materias().size());
-        assertEquals(List.of("29", "37", "41"), materia(sistemas, "44").correlativas());
+        assertEquals(51, sistemas.materias().size());
+        assertEquals(List.of("38", "39", "41"), materia(sistemas, "47").correlativas());
         assertEquals("Ingeniería en Sistemas Informáticos (UAI)", sistemas.nombreCarrera());
 
         PlanBase gestion = catalogo.obtener("licenciatura-gestion-tecnologia-informatica-uai");

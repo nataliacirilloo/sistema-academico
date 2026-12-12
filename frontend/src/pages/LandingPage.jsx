@@ -28,10 +28,10 @@ const PASOS = [
 
 // Vista previa ilustrativa del panel (datos de ejemplo)
 const EJEMPLO = [
-    { nombre: 'Programación I', estado: 'APROBADA', nota: 8 },
+    { nombre: 'Programación y Estructuras de Datos', estado: 'APROBADA', nota: 8 },
     { nombre: 'Programación Orientada a Objetos', estado: 'CURSANDO', nota: null },
     { nombre: 'Base de Datos', estado: 'HABILITADA', nota: null },
-    { nombre: 'Lenguajes de Última Generación', estado: 'BLOQUEADA', nota: null },
+    { nombre: 'Desarrollo y Arquitectura de Software', estado: 'BLOQUEADA', nota: null },
 ];
 
 const LandingPage = () => {

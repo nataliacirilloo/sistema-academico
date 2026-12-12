@@ -188,9 +188,9 @@ class PlanEstudioIntegrationTest {
 
         // Catálogo y detalle sin sesión
         mockMvc.perform(get("/api/planes-base")).andExpect(status().isOk())
-                .andExpect(jsonPath("$[?(@.slug == '" + slug + "')].cantidadMaterias").value(52));
+                .andExpect(jsonPath("$[?(@.slug == '" + slug + "')].cantidadMaterias").value(51));
         mockMvc.perform(get("/api/planes-base/" + slug)).andExpect(status().isOk())
-                .andExpect(jsonPath("$.materias", hasSize(52)))
+                .andExpect(jsonPath("$.materias", hasSize(51)))
                 .andExpect(jsonPath("$.fuente").exists());
         mockMvc.perform(get("/api/planes-base/no-existe")).andExpect(status().isNotFound());
 
@@ -201,13 +201,13 @@ class PlanEstudioIntegrationTest {
         mockMvc.perform(post("/api/planes-base/" + slug + "/importar").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.carrera").value("Ingeniería en Sistemas Informáticos (UAI)"))
-                .andExpect(jsonPath("$.materiasCreadas").value(52));
+                .andExpect(jsonPath("$.materiasCreadas").value(51));
 
         String materias = contenido(get("/api/materias"), token);
         assertEstado(materias, "01", "HABILITADA");
         assertEstado(materias, "06", "BLOQUEADA");
-        assertEquals(List.of(List.of("29", "37", "41")),
-                JsonPath.read(materias, "$[?(@.codigo == '44')].correlativas"));
+        assertEquals(List.of(List.of("38", "39", "41")),
+                JsonPath.read(materias, "$[?(@.codigo == '47')].correlativas"));
         actualizar(token, idDe(materias, "01"), "{\"estado\":\"APROBADA\",\"nota\":9}")
                 .andExpect(status().isOk());
 

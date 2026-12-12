@@ -114,6 +114,7 @@ const BuscadorPlanIa = ({ carreras, onImported }) => {
 
     return (
         <section className="buscador-ia" aria-label="Buscar con Gemini">
+            <p className="buscador-ia__bajada">Buscá tu plan con ayuda de la IA</p>
             <div className="buscador-ia__cabecera">
                 <fieldset className="segmented-field" aria-label="Buscar por">
                     <div className="segmented">

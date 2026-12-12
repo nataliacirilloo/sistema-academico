@@ -24,6 +24,11 @@
   margin-bottom: 0;
 }
 
+.buscador-ia__bajada {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
 .buscador-ia__marca {
   display: inline-flex;
   align-items: center;
